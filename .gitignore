@@ -1,32 +1,24 @@
-# Dependencies
-node_modules/
-
-# Build output
-dist/
-build/
-coverage/
-.vite/
-*.tsbuildinfo
-
-# Environment and secrets (never commit these)
-#.env
-#.env.*
-#!.env.example
-
-# Uploaded student files and local data
-uploads/
-*.sqlite
-*.db
-
-# Logs and caches
+# Logs
+logs
 *.log
 npm-debug.log*
-.eslintcache
-.cache/
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 
-# Editor and OS files
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
 .vscode/*
-!.vscode/launch.json
-.idea/
+!.vscode/extensions.json
+.idea
 .DS_Store
-Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
