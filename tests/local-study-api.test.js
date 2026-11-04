@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
-import { createLocalStudyApiHandler } from '../scripts/localStudyApi.js'
+import { answerStudyQuestion, createLocalStudyApiHandler, createLocalStudyAskHandler } from '../scripts/localStudyApi.js'
 
 const validRequest = {
   pdfId: '00000000-0000-4000-8000-000000000000',
@@ -66,4 +66,71 @@ test('local study API rejects remote and cross-origin requests', async () => {
 
   assert.equal(remote.statusCode, 403)
   assert.equal(crossOrigin.statusCode, 403)
+})
+
+test('local Q&A API sends bounded study context to Gemini without exposing the key', async () => {
+  let request
+  const handler = createLocalStudyAskHandler({
+    env: {PALDO_GEMINI_API_KEY: 'test-key', PALDO_GEMINI_MODEL: 'test-model'},
+    answer: async (input, options) => {
+      request = {input, options}
+      return {answer: 'A grounded answer. [Page 2]', sourcePages: [2]}
+    },
+  })
+  const response = await invoke(handler, {
+    body: {
+      question: 'Explain this.',
+      history: [{role: 'user', text: 'What was the topic?'}],
+      context: [{kind: 'pdf', title: 'Lesson', page: 2, text: 'Private study passage.'}],
+    },
+  })
+
+  assert.equal(response.statusCode, 200)
+  assert.deepEqual(response.body, {success: true, answer: 'A grounded answer. [Page 2]', sourcePages: [2]})
+  assert.equal(request.options.key, 'test-key')
+  assert.equal(request.options.model, 'test-model')
+  assert.equal(request.input.question, 'Explain this.')
+  assert.equal(JSON.stringify(response.body).includes('test-key'), false)
+})
+
+test('local Q&A API rejects missing keys and non-local callers', async () => {
+  const handler = createLocalStudyAskHandler()
+  const body = {
+    question: 'Question',
+    history: [],
+    context: [{kind: 'pdf', title: 'Lesson', page: 1, text: 'Private passage.'}],
+  }
+  const missingKey = await invoke(handler, {body})
+  const remote = await invoke(handler, {body, address: '203.0.113.8'})
+
+  assert.equal(missingKey.statusCode, 503)
+  assert.equal(missingKey.body.error.code, 'MISSING_API_KEY')
+  assert.equal(remote.statusCode, 403)
+})
+
+test('Gemini Q&A provider uses the server-only key and rejects unsupported citations', async () => {
+  let request
+  const fetcher = async (url, options) => {
+    request = {url, options}
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({candidates: [{finishReason: 'STOP', content: {parts: [{text: 'Gravity attracts masses. [Page 3]'}]}}]}),
+    }
+  }
+  const context = [{kind: 'pdf', title: 'Physics', page: 3, text: 'Gravity attracts masses.'}]
+  const result = await answerStudyQuestion({question: 'Explain gravity.', history: [], context}, {key: 'server-secret', model: 'test-model', fetcher})
+
+  assert.equal(request.url, 'https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent')
+  assert.equal(request.options.headers['x-goog-api-key'], 'server-secret')
+  assert.deepEqual(result, {answer: 'Gravity attracts masses. [Page 3]', sourcePages: [3]})
+
+  await assert.rejects(answerStudyQuestion({question: 'Explain gravity.', history: [], context}, {
+    key: 'server-secret',
+    fetcher: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({candidates: [{finishReason: 'STOP', content: {parts: [{text: 'Unsupported. [Page 99]'}]}}]}),
+    }),
+  }), {code: 'INVALID_RESPONSE'})
 })

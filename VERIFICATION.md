@@ -3,16 +3,15 @@
 ## Performed checks
 
 - Production Vite build succeeds; the offline bundle includes 197 resources.
-- 105 automated tests cover study generation, Herin Q&A request/context validation, React components, PDF extraction, highlights, notes, quiz sessions, flashcard reviews, schedules, assignments, reminders, offline assets, Supabase schema mapping, private paths, owner filters, write failures, and offline reconciliation.
+- Automated tests cover Gemini study generation and local Q&A request/context validation, React components, PDF extraction, highlights, notes, quiz sessions, flashcard reviews, schedules, assignments, reminders, offline assets, Supabase schema mapping, private paths, owner filters, write failures, and offline reconciliation.
 - Chrome integration against a simulated Supabase HTTP API covers signup confirmation messaging, login and session restoration, private PDF upload, original PDF reopening after refresh, rendered highlight geometry, notes, flashcard reviews, quiz answers, classes, assignments, theme restoration, RLS failure/retry, offline retry, reminders, logout protection while unsynced, logout/relogin, second-account isolation, legacy local-note import, and 390px/1440px layouts.
 - No unexpected browser console errors or uncaught page errors in that flow. Deliberate simulated 403 responses are excluded from the console-error assertion.
 - The actual configured app renders login and signup screens with no console errors, without mocking the API.
-- Herin Q&A renders the sign-in form with the local public client configuration. The Herin function's CORS preflight returns HTTP 200; no real Herin account sign-in or Gemini answer was attempted.
 - Live read-only requests confirm the provided project is reachable, email signup and confirmation are enabled, and the added pdfs.data, pdfs.extracted_text, notes.data, and user_preferences.data columns exist. The user reported SQL setup success.
 
 ## Not verified live
 
-No confirmed test-account credentials were supplied. Real signup email delivery, account confirmation, authenticated CRUD, private bucket upload/download permissions, cross-user RLS enforcement, and authenticated Herin Q&A have therefore NOT been exercised. The browser backend simulation verifies the frontend behavior, not deployed Supabase policies. No real account was created and no confirmation email was sent by these tests.
+No confirmed test-account credentials were supplied. Real signup email delivery, account confirmation, authenticated CRUD, private bucket upload/download permissions, and cross-user RLS enforcement have therefore NOT been exercised. The browser backend simulation verifies the frontend behavior, not deployed Supabase policies. No real account was created and no confirmation email was sent by these tests. A real Google Gemini API answer has not been tested.
 
 Physical iPhone/Safari installation, touch selection, and OS notification delivery were not tested. Reminders still require PalDo to be open. Some Node PDF.js tests log expected Node/font or damaged-PDF warnings; browser PDF rendering passes.
 

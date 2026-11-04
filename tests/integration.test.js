@@ -45,6 +45,19 @@ test('flashcard reveal and four ratings save progress; all normal routes render'
  assert.equal(storage.getStudy().flashcards[0].rating,'Good');assert.ok(storage.getStudy().flashcards[0].dueAt);await stop();
  for(const route of ['/','/schedule','/settings','/pdfs']){stop=await mount(root,route);assert.ok(root.querySelector('h1'));await stop();}
 });
+test('malformed saved collection entries do not break the PDF library',async()=>{
+ const previous=localStorage.getItem('paldo:pdfs');
+ localStorage.setItem('paldo:pdfs',JSON.stringify([null,'invalid']));
+ let stop;
+ try {
+  assert.deepEqual(storage.getPdfs(),[]);
+  stop=await mount(root,'/pdfs');
+  assert.match(root.textContent,/No PDFs yet/);
+ } finally {
+  if(stop)await stop();
+  if(previous===null)localStorage.removeItem('paldo:pdfs');else localStorage.setItem('paldo:pdfs',previous);
+ }
+});
 test('PDF extraction reads every page, preserves cards and custom notes, and keeps original bytes',async()=>{
  const file=new Blob([await readFile('tests/fixtures/Biology-course.pdf')],{type:'application/pdf'});
  const stop=await mount(root);

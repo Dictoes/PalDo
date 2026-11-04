@@ -247,34 +247,27 @@ body { -webkit-font-smoothing: antialiased; }
 .ai-study > details { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--border); }
 .ai-study summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .ai-summary { line-height: 1.75; }
-.herin-ai-chat { padding: 18px; margin-bottom: 24px; border: 1px solid var(--border); border-radius: 14px; background: var(--paper); }
-.herin-ai-chat-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.herin-ai-chat-heading h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; font-size: 16px; }
-.herin-ai-chat-heading p, .herin-ai-privacy { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
-.herin-ai-privacy { padding: 10px 12px; margin: 14px 0; border-radius: 8px; background: var(--surface-sunken); }
-.herin-ai-signin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
-.herin-ai-signin .field, .herin-ai-topic { margin: 0; }
-.herin-ai-signin .input, .herin-ai-topic .select { width: 100%; margin-top: 6px; background: var(--surface); }
-.herin-ai-signin [role="alert"] { grid-column: 1 / -1; margin: 0; color: var(--danger); }
-.herin-ai-topic { max-width: 420px; }
-.herin-ai-messages { display: grid; gap: 12px; max-height: 420px; overflow-y: auto; margin: 16px 0; }
-.herin-ai-message { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-.herin-ai-user { margin-left: clamp(0px, 8vw, 72px); background: var(--primary-tint); }
-.herin-ai-message>strong { font-size: 12px; color: var(--primary-dark); }
-.herin-ai-message>p { margin: 6px 0 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
-.herin-ai-message>small { display: block; margin-top: 8px; color: var(--ink-soft); }
-.herin-ai-wait { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-soft); }
-.herin-ai-error, .herin-ai-notice { margin: 12px 0; color: var(--danger); }
-.herin-ai-ask { display: grid; gap: 8px; }
-.herin-ai-ask .field { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
-.herin-ai-ask textarea { width: 100%; min-height: 88px; resize: vertical; background: var(--surface); }
-.herin-ai-ask>div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.herin-ai-ask small { color: var(--ink-faint); }
-.herin-ai-ask .btn, .herin-ai-signin .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-.herin-ai-diagram { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
-.herin-ai-diagram p { margin: 4px 0; color: var(--ink-soft); }
-.herin-ai-diagram ol { display: grid; gap: 8px; margin: 10px 0 0; padding-left: 22px; }
-.herin-ai-diagram li span { display: block; color: var(--ink-soft); }
+.study-chat { padding: 18px; margin-bottom: 24px; border: 1px solid var(--border); border-radius: 14px; background: var(--paper); }
+.study-chat-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.study-chat-heading h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; font-size: 16px; }
+.study-chat-heading p, .study-chat-privacy { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+.study-chat-privacy { padding: 10px 12px; margin: 14px 0; border-radius: 8px; background: var(--surface-sunken); }
+.study-chat-topic { max-width: 420px; margin: 0; }
+.study-chat-topic .select { width: 100%; margin-top: 6px; background: var(--surface); }
+.study-chat-messages { display: grid; gap: 12px; max-height: 420px; overflow-y: auto; margin: 16px 0; }
+.study-chat-message { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.study-chat-user { margin-left: clamp(0px, 8vw, 72px); background: var(--primary-tint); }
+.study-chat-message>strong { font-size: 12px; color: var(--primary-dark); }
+.study-chat-message>p { margin: 6px 0 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.study-chat-message>small { display: block; margin-top: 8px; color: var(--ink-soft); }
+.study-chat-wait { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-soft); }
+.study-chat-error, .study-chat-notice { margin: 12px 0; color: var(--danger); }
+.study-chat-ask { display: grid; gap: 8px; }
+.study-chat-ask .field { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.study-chat-ask textarea { width: 100%; min-height: 88px; resize: vertical; background: var(--surface); }
+.study-chat-ask>div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.study-chat-ask small { color: var(--ink-faint); }
+.study-chat-ask .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 
 /* Study cards expand with their content instead of clipping longer answers. */
 .study-grid { max-width: 820px; }
@@ -330,9 +323,9 @@ body { -webkit-font-smoothing: antialiased; }
   .ai-heading h2 { font-size: 18px; }
   .ai-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .ai-actions .btn { padding: 10px 8px; font-size: 13px; white-space: normal; }
-  .herin-ai-chat { padding: 14px; }
-  .herin-ai-chat-heading { align-items: flex-start; }
-  .herin-ai-user { margin-left: 0; }
+  .study-chat { padding: 14px; }
+  .study-chat-heading { align-items: flex-start; }
+  .study-chat-user { margin-left: 0; }
   .study-card .flip-front, .study-card .flip-back { padding: 18px; min-height: 230px; }
   .study-card .study-answer-text { font-size: 18px; }
   .notes-tab-body { padding: 16px; }
@@ -815,9 +808,8 @@ body { background: var(--bg-primary); color: var(--text-primary); }
   .topbar-title { font-size: 20px; }
   .page-content { padding-top: 12px; }
   .card, .study-card, .quiz-card { padding: 16px; }
-  .herin-ai-signin { grid-template-columns: 1fr; }
-  .herin-ai-chat-heading { flex-direction: column; }
-  .herin-ai-ask>div { align-items: flex-start; }
+  .study-chat-heading { flex-direction: column; }
+  .study-chat-ask>div { align-items: flex-start; }
   .ai-actions { grid-template-columns: minmax(0, 1fr); }
   .pdf-highlight-tools { gap: 8px; }
 }

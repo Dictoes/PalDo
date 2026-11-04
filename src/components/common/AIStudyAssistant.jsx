@@ -9,7 +9,7 @@ import {storage} from '../../utils/storage';
 import {processPdf} from '../../utils/processPdf';
 import {readStudyResponse} from '../../utils/aiResponse';
 import {quizTypeOptions,quizTypeLabels} from '../../utils/quizTypes';
-import HerinAIChat from './HerinAIChat';
+import GeminiPDFChat from './GeminiPDFChat';
 
 export default function AIStudyAssistant({meta}) {
   const app=useApp(),navigate=useNavigate();
@@ -107,9 +107,9 @@ export default function AIStudyAssistant({meta}) {
     <header className="ai-heading">
       <span className="ai-heading-icon" aria-hidden="true"><Sparkles size={24}/></span>
       <div><h2>AI PalDo Assistant</h2>
-      <p>Ask Herin AI about this PDF after signing in, or generate study materials with a separate PalDo Gemini key.</p></div>
+      <p>Ask Gemini about this PDF or generate study materials with your local PalDo Gemini key.</p></div>
     </header>
-    <HerinAIChat meta={meta} topics={topics} topicId={topicId} setTopicId={setTopicId}/>
+    <GeminiPDFChat meta={meta} topics={topics} topicId={topicId} setTopicId={setTopicId}/>
     <div className="ai-controls">
       <label className="field">Selected PDF<select className="select" value={meta.id} disabled={busy} onChange={e=>navigate(`/pdfs/${e.target.value}`)}>{app.pdfs.filter(p=>p.kind!=='note').map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label className="field">Class<select className="select" value={meta.classId||''} disabled={busy} onChange={e=>app.updatePdfMeta(meta.id,{classId:e.target.value})}><option value="">No class linked</option>{app.classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

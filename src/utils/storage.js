@@ -16,14 +16,21 @@ const KEYS = {
   reminders:'paldo:reminders',
 };
 
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+function validateValue(value, fallback) {
+  if (Array.isArray(fallback)) {
+    return Array.isArray(value) ? value.filter(isRecord) : fallback;
+  }
+  return isRecord(value) ? value : fallback;
+}
+
 function read(key, fallback) {
-  if (cloudActive()) return cloudRead(Object.keys(KEYS).find(k=>KEYS[k]===key),fallback);
+  if (cloudActive()) return validateValue(cloudRead(Object.keys(KEYS).find(k=>KEYS[k]===key),fallback),fallback);
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(fallback)) return Array.isArray(parsed) ? parsed : fallback;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : fallback;
+    return validateValue(JSON.parse(raw),fallback);
   } catch {
     return fallback;
   }
@@ -50,7 +57,10 @@ export const storage = {
   setAssignments:v=>write(KEYS.assignments,v),
   getStudy: () => {
     const data = read(KEYS.study, { flashcards: [], quizQuestions: [] });
-    return {flashcards:Array.isArray(data.flashcards)?data.flashcards:[],quizQuestions:Array.isArray(data.quizQuestions)?data.quizQuestions:[]};
+    return {
+      flashcards: Array.isArray(data.flashcards) ? data.flashcards.filter(isRecord) : [],
+      quizQuestions: Array.isArray(data.quizQuestions) ? data.quizQuestions.filter(isRecord) : [],
+    };
   },
   setStudy: (v) => write(KEYS.study, v),
   getClasses: () => read(KEYS.classes, []),
