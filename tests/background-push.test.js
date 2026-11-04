@@ -65,14 +65,14 @@ test('push endpoints cannot target arbitrary or internal hosts',()=>{
 test('service worker displays push without an open page, isolates accounts and handles click',async()=>{
  const events={},shown=[],opened=[];let stored={userId:'owner'};
  const cache={match:async()=>new Response(JSON.stringify(stored)),put:async(_key,response)=>{stored=await response.json();}};
- const self={location:{origin:'https://herin.test'},registration:{scope:'https://herin.test/',showNotification:async(...args)=>shown.push(args),getNotifications:async()=>[]},clients:{matchAll:async()=>[],openWindow:async url=>opened.push(url)},addEventListener:(type,fn)=>events[type]=fn};
+ const self={location:{origin:'https://paldo.test'},registration:{scope:'https://paldo.test/',showNotification:async(...args)=>shown.push(args),getNotifications:async()=>[]},clients:{matchAll:async()=>[],openWindow:async url=>opened.push(url)},addEventListener:(type,fn)=>events[type]=fn};
  const source=readFileSync('scripts/sw-template.js','utf8').replace('__PRECACHE__','[]');
  vm.runInNewContext(source,{self,caches:{open:async()=>cache},URL,Response,Date,AbortSignal});
  const dispatch=async(data)=>{let task;events.push({data:{json:()=>data},waitUntil:p=>task=p});await task;};
  const payload={userId:'owner',title:'Upcoming class',body:'Starts soon',tag:'unique',url:'/#/schedule',expiresAt:new Date(Date.now()+60000).toISOString()};
- await dispatch(payload);assert.equal(shown.length,1);assert.equal(shown[0][1].data.url,'https://herin.test/#/schedule');
+ await dispatch(payload);assert.equal(shown.length,1);assert.equal(shown[0][1].data.url,'https://paldo.test/#/schedule');
  await dispatch({...payload,userId:'other'});await dispatch({...payload,expiresAt:'2000-01-01'});await dispatch({...payload,url:'https://evil.test'});assert.equal(shown.length,1);
  let task;events.message({data:{type:'PUSH_OWNER',userId:null},ports:[{postMessage(){}}],waitUntil:p=>task=p});await task;
  await dispatch(payload);assert.equal(shown.length,1);
- events.notificationclick({notification:{close(){},data:{url:'https://evil.test'}},waitUntil:p=>task=p});await task;assert.deepEqual(opened,['https://herin.test/#/schedule']);
+ events.notificationclick({notification:{close(){},data:{url:'https://evil.test'}},waitUntil:p=>task=p});await task;assert.deepEqual(opened,['https://paldo.test/#/schedule']);
 });

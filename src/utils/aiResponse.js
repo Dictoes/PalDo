@@ -1,7 +1,7 @@
 // Only display allowlisted diagnostics, never arbitrary provider response text.
 const messages = {
-  MISSING_API_KEY:'The AI service is not configured in Supabase. The owner must add GEMINI_API_KEY to Edge Function secrets.',
-  NOT_CONFIGURED:'The AI service is not configured in Supabase. The owner must add GEMINI_API_KEY to Edge Function secrets.',
+  MISSING_API_KEY:'Set PALDO_GEMINI_API_KEY in .env.local and restart npm run dev.',
+  NOT_CONFIGURED:'Set PALDO_GEMINI_API_KEY in .env.local and restart npm run dev.',
   AUTH_REQUIRED:'Your session expired. Sign in again.',
   NOT_FOUND:'The selected PDF, class, or topic is unavailable to this account.',
   INVALID_REQUEST:'The generation options are invalid. Select a PDF and start a new generation.',

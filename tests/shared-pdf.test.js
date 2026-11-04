@@ -23,7 +23,7 @@ test('PDF requests only send authentication for owner actions and never include 
   requests.push({url,options});
   return new Response(JSON.stringify({available:true}),{status:200,headers:{'Content-Type':'application/json'}});
  };
- const client={supabaseUrl:'https://herin.example',supabaseKey:'public-key',auth:{getSession:async()=>({data:{session:{access_token:'owner-token'}},error:null})}};
+ const client={supabaseUrl:'https://paldo.example',supabaseKey:'public-key',auth:{getSession:async()=>({data:{session:{access_token:'owner-token'}},error:null})}};
  try{
   await requestSharedPdf(client,'check',{shareId:'b103ac16-0000-4000-8000-000000000020'});
   await requestSharedPdf(client,'remove',{shareId:'b103ac16-0000-4000-8000-000000000020'});

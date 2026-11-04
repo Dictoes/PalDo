@@ -10,7 +10,7 @@ alter table public.classes add column if not exists data jsonb not null default 
 alter table public.assignments add column if not exists data jsonb not null default '{}'::jsonb;
 alter table public.reminders add column if not exists data jsonb not null default '{}'::jsonb;
 alter table public.user_preferences add column if not exists data jsonb not null default '{}'::jsonb;
--- Manual cards and standalone notes are existing PalDo features.
+-- Manual cards and standalone notes are PalDo features.
 alter table public.flashcards alter column highlight_id drop not null;
 alter table public.notes alter column pdf_id drop not null;
 commit;

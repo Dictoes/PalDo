@@ -18,7 +18,7 @@ test('all feature models round-trip through the supplied SQL schema',async()=>{
 });
 test('repository enforces owner filters, private paths, and propagates RLS failures',async()=>{
  const calls=[];let fail=false;
- const client={from(table){let mutation=false;const q={select(){return q;},eq(k,v){assert.equal(k,'user_id');assert.equal(v,user);return q;},order(){return q;},range(){return q;},limit(){return q;},in(){return q;},upsert(rows){mutation=true;assert.ok(rows.every(r=>r.user_id===user));calls.push(table);return q;},delete(){return q;},then(resolve){resolve({data:[],error:mutation&&fail?{message:'RLS denied'}:null});}};return q;},storage:{from(bucket){assert.equal(bucket,'herin-pdfs');return {upload:async(path)=>{assert.ok(path.startsWith(user+'/'));return {data:{path}};},download:async()=>({data:new Blob(['pdf'])}),remove:async()=>({data:[]})};}}};
+ const client={from(table){let mutation=false;const q={select(){return q;},eq(k,v){assert.equal(k,'user_id');assert.equal(v,user);return q;},order(){return q;},range(){return q;},limit(){return q;},in(){return q;},upsert(rows){mutation=true;assert.ok(rows.every(r=>r.user_id===user));calls.push(table);return q;},delete(){return q;},then(resolve){resolve({data:[],error:mutation&&fail?{message:'RLS denied'}:null});}};return q;},storage:{from(bucket){assert.equal(bucket,'paldo-pdfs');return {upload:async(path)=>{assert.ok(path.startsWith(user+'/'));return {data:{path}};},download:async()=>({data:new Blob(['pdf'])}),remove:async()=>({data:[]})};}}};
  const repo=createRepository(client,user);await repo.load();fail=true;await assert.rejects(repo.save(model),/RLS denied/);fail=false;await repo.save(model);assert.ok(calls.includes('reminders'));await repo.upload('p1',new Blob());
 });
 

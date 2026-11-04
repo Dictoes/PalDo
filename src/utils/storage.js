@@ -4,16 +4,16 @@ import { cloudActive, cloudRead, cloudWrite } from './cloudStore';
 // falls back to an empty collection so a fresh visitor sees empty states.
 
 const KEYS = {
-  classes: 'studydesk:classes',
-  pdfs: 'studydesk:pdfs',
-  notes: 'studydesk:notes',
-  highlights: 'studydesk:highlights',
-  settings: 'studydesk:settings',
-  extractedTexts: 'studydesk:extractedTexts',
-  study: 'herin:study',
-  quizSession:'herin:quizSession',
-  assignments:'herin:assignments',
-  reminders:'herin:reminders',
+  classes: 'paldo:classes',
+  pdfs: 'paldo:pdfs',
+  notes: 'paldo:notes',
+  highlights: 'paldo:highlights',
+  settings: 'paldo:settings',
+  extractedTexts: 'paldo:extractedTexts',
+  study: 'paldo:study',
+  quizSession:'paldo:quizSession',
+  assignments:'paldo:assignments',
+  reminders:'paldo:reminders',
 };
 
 function read(key, fallback) {
@@ -35,7 +35,7 @@ function write(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch {
-    window.dispatchEvent(new Event("herin-storage-error"));
+    window.dispatchEvent(new Event("paldo-storage-error"));
     return false;
   }
 }
@@ -49,7 +49,7 @@ export const storage = {
   getAssignments:()=>read(KEYS.assignments,[]),
   setAssignments:v=>write(KEYS.assignments,v),
   getStudy: () => {
-    const data = read(KEYS.study, { flashcards: read('herin:flashcards', []), quizQuestions: read('herin:quizQuestions', []) });
+    const data = read(KEYS.study, { flashcards: [], quizQuestions: [] });
     return {flashcards:Array.isArray(data.flashcards)?data.flashcards:[],quizQuestions:Array.isArray(data.quizQuestions)?data.quizQuestions:[]};
   },
   setStudy: (v) => write(KEYS.study, v),
@@ -92,8 +92,6 @@ export const storage = {
   clearAll: () => {
     if (cloudActive()) { for (const [key,value] of Object.entries({classes:[],pdfs:[],notes:{},highlights:{},extractedTexts:{},settings:{},study:{flashcards:[],quizQuestions:[]},quizSession:{},assignments:[],reminders:{}})) cloudWrite(key,value); return; }
     Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
-    localStorage.removeItem('herin:flashcards');
-    localStorage.removeItem('herin:quizQuestions');
   },
 };
 

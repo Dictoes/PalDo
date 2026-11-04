@@ -5,8 +5,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const user={id:'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',email:'student@example.test',aud:'authenticated',role:'authenticated',app_metadata:{provider:'email'},user_metadata:{}};
 const tables=Object.fromEntries(['profiles','user_preferences','classes','pdfs','notes','highlights','flashcards','quizzes','assignments','reminders','study_topics','study_generations','quiz_attempts','push_subscriptions','shared_study_links'].map(t=>[t,[]]));
-const pushTest=process.env.HERIN_PUSH_TEST==='1';
-const design=process.env.HERIN_DESIGN_TEST==='1'?require('./design-audit.cjs').capture:async()=>{};
+const pushTest=process.env.PALDO_PUSH_TEST==='1';
+const design=process.env.PALDO_DESIGN_TEST==='1'?require('./design-audit.cjs').capture:async()=>{};
 let aiCalls=0,aiFailure=false;
 const files=new Map(),sharedPdfs=new Map();let rejectWrites=false,sharedUploadFailure=false,sharedUploadDelay=false,expireNextSignedUrl=false,sharedUploadCount=0,uploads=0,downloads=0;
 const jwt=()=>{const b=value=>Buffer.from(JSON.stringify(value)).toString('base64url');return b({alg:'HS256',typ:'JWT'})+'.'+b({sub:user.id,aud:'authenticated',role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})+'.test';};
@@ -22,7 +22,7 @@ if(pushTest)await context.addInitScript(()=>{
  const sub={endpoint:'https://fcm.googleapis.com/test-device',toJSON:()=>({endpoint:'https://fcm.googleapis.com/test-device',keys:{p256dh:'A'.repeat(87),auth:'B'.repeat(22)}}),unsubscribe:async()=>{localStorage.removeItem('test-push');return true;}};
  navigator.serviceWorker.getRegistration=async()=>({active:{postMessage:(data,ports)=>{localStorage.setItem('test-push-owner',data.userId||'');ports?.[0]?.postMessage({ok:true});}},pushManager:{getSubscription:async()=>localStorage.getItem('test-push')?sub:null,subscribe:async()=>{localStorage.setItem('test-push','1');return sub;}}});
 });
-await context.route('https://ycejqtvemiesuiflyqmw.supabase.co/**',async route=>{
+await context.route('https://paldo-test.supabase.co/**',async route=>{
  const request=route.request(),url=new URL(request.url()),method=request.method();
  const json=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
  if(method==='OPTIONS')return route.fulfill({status:204});
@@ -52,7 +52,7 @@ await context.route('https://ycejqtvemiesuiflyqmw.supabase.co/**',async route=>{
   if(body.action==='check')return json({available:true,file_name:pdf.name,file_size:pdf.size});
   if(body.action==='download'){
    if(expireNextSignedUrl){expireNextSignedUrl=false;return json({error:'The signed PDF URL expired.'},410);}
-   return json({url:`https://ycejqtvemiesuiflyqmw.supabase.co/storage/v1/object/sign/herin-pdfs/${user.id}/shared/${body.share_id}.pdf?token=short-lived`,expires_in:300});
+   return json({url:`https://paldo-test.supabase.co/storage/v1/object/sign/paldo-pdfs/${user.id}/shared/${body.share_id}.pdf?token=short-lived`,expires_in:300});
   }
  }
  if(url.pathname==='/functions/v1/push-notifications'){
@@ -104,14 +104,14 @@ await context.route('https://ycejqtvemiesuiflyqmw.supabase.co/**',async route=>{
   }
   if(method==='DELETE'){assert.equal(url.searchParams.get('user_id'),'eq.'+user.id);const ids=url.searchParams.get('id').slice(3,-1).split(',');tables[table]=tables[table].filter(r=>!ids.includes(r.id));return json([]);}
  }
- if(url.pathname.includes('/storage/v1/object/sign/herin-pdfs/')){
+ if(url.pathname.includes('/storage/v1/object/sign/paldo-pdfs/')){
   const id=url.pathname.split('/').at(-1).replace(/\.pdf$/,'');const pdf=sharedPdfs.get(id);
   if(!pdf)return json({message:'Not found'},404);
   downloads++;return route.fulfill({status:200,headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="${pdf.name}"`},body:pdf.bytes});
  }
  if(url.pathname.startsWith('/storage/v1/object/')){
   const key=url.pathname.replace('/storage/v1/object/authenticated/','').replace('/storage/v1/object/','');
-  if(method==='POST'){assert.ok(key.startsWith('herin-pdfs/'+user.id+'/'));const body=request.postDataBuffer();const contentType=request.headers()['content-type'];let bytes=body;if(contentType?.includes('multipart/form-data')){const form=await new Response(body,{headers:{'content-type':contentType}}).formData();const file=[...form.values()].find(v=>typeof v!=='string');bytes=Buffer.from(await file.arrayBuffer());}// Chromium omits disk file contents from intercepted multipart bodies.
+  if(method==='POST'){assert.ok(key.startsWith('paldo-pdfs/'+user.id+'/'));const body=request.postDataBuffer();const contentType=request.headers()['content-type'];let bytes=body;if(contentType?.includes('multipart/form-data')){const form=await new Response(body,{headers:{'content-type':contentType}}).formData();const file=[...form.values()].find(v=>typeof v!=='string');bytes=Buffer.from(await file.arrayBuffer());}// Chromium omits disk file contents from intercepted multipart bodies.
    if(!bytes.length)bytes=fs.readFileSync(path.join(__dirname,'fixtures/Biology-course.pdf'));files.set(key,bytes);uploads++;return json({Key:key});}
   if(method==='GET'){downloads++;const data=files.get(key);return data?route.fulfill({status:200,contentType:'application/pdf',body:data}):json({message:'Not found'},404);}
   if(method==='DELETE')return json([]);
@@ -119,20 +119,20 @@ await context.route('https://ycejqtvemiesuiflyqmw.supabase.co/**',async route=>{
  throw Error('Unhandled request: '+method+' '+url);
 });
 const page=await context.newPage(),errors=[];page.on('dialog',dialog=>dialog.accept());page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource:.*(403|429)/.test(m.text())&&!(sharedUploadFailure&&/Failed to load resource:.*503/.test(m.text())))errors.push(m.text());});
-const base=process.env.HERIN_URL||'http://127.0.0.1:4173';
+const base=process.env.PALDO_URL||'http://127.0.0.1:4173';
 const saved=()=>page.getByText('Saved to Supabase',{exact:true}).first().waitFor();
 const navigate=async route=>{await page.goto(base+'/#/'+route);await page.locator('.topbar-title').waitFor();};
 await page.goto(base);await design(page,'login');await page.getByRole('button',{name:'Create an account',exact:true}).click();await design(page,'signup');
 await page.getByLabel('Email',{exact:true}).fill(user.email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign up',exact:true}).click();await page.getByText('Check your email to confirm your account, then log in.').waitFor();
 await page.getByRole('button',{name:'Already have an account? Log in',exact:true}).click();await page.getByRole('button',{name:'Log in',exact:true}).click();await page.locator('.topbar-title').waitFor();
-if(process.env.HERIN_DESIGN_TEST==='1'){
+if(process.env.PALDO_DESIGN_TEST==='1'){
  for(const route of ['','schedule','pdfs','notes','flashcards','quiz']){await navigate(route);await design(page,'empty-'+(route||'dashboard'));}
 }
 await navigate('pdfs');await page.locator('input[type=file]').setInputFiles(path.join(__dirname,'fixtures/Biology-course.pdf'));
 await page.getByText('Ready',{exact:true}).waitFor({timeout:60000});await saved();assert.equal(uploads,1);assert.equal(tables.pdfs[0].data.status,'ready',JSON.stringify(tables.pdfs[0].data));assert.equal(tables.pdfs[0].extracted_text.pages.length,24);
 await page.getByText('Biology-course.pdf',{exact:true}).click();await page.locator('.pdf-text-layer span').first().waitFor();
 const ai=page.getByRole('region',{name:'AI PalDo Assistant'});
-await page.getByRole('button',{name:'AI PalDo Assistant',exact:true}).click();assert.equal(await page.evaluate(()=>document.activeElement.id),'ai-herin-assistant');
+await page.getByRole('button',{name:'AI PalDo Assistant',exact:true}).click();assert.equal(await page.evaluate(()=>document.activeElement.id),'ai-paldo-assistant');
 await ai.getByRole('button',{name:'Generate Both',exact:true}).click();await ai.getByText('Completed',{exact:true}).waitFor();assert.equal(aiCalls,1);
 await ai.getByRole('link',{name:'Review generated flashcards'}).click();await page.getByRole('button',{name:'Tap to reveal answer'}).click();assert.ok((await page.locator('.study-answer-text').textContent()).includes('Light'));
 await page.reload();await page.getByRole('button',{name:'Tap to reveal answer'}).waitFor();assert.ok(await page.getByText('AI: What does photosynthesis use?',{exact:true}).count());
@@ -152,14 +152,14 @@ for(let i=0;i<50&&!tables.notes.some(note=>note.content==='Cloud notes survive r
 assert.ok(tables.notes.some(note=>note.content==='Cloud notes survive refresh.'),'note update must reach the simulated backend before reload');
 const readerUrl=page.url();await page.reload();await page.locator('.pdf-overlay > div').first().waitFor();await page.getByText('Cloud notes survive refresh.',{exact:true}).waitFor();assert.ok(downloads>=2);
 const engineeringText='Safety, mobility, accessibility, reliability, economy, constructability, environmental effects, and long- term performance matter.';
-await page.evaluate(({userId,text})=>{const key='herin:cloud:'+userId;const cached=JSON.parse(localStorage.getItem(key));cached.base=structuredClone(cached.model);const id=cached.model.pdfs.find(p=>p.kind!=='note').id;(cached.model.highlights[id]||=[]).push({id:'engineering-list-regression',source:'text',text,start:0,end:text.length,page:6,color:'green',generationStatus:'empty'});cached.pending=true;localStorage.setItem(key,JSON.stringify(cached));},{userId:user.id,text:engineeringText});
+await page.evaluate(({userId,text})=>{const key='paldo:cloud:'+userId;const cached=JSON.parse(localStorage.getItem(key));cached.base=structuredClone(cached.model);const id=cached.model.pdfs.find(p=>p.kind!=='note').id;(cached.model.highlights[id]||=[]).push({id:'engineering-list-regression',source:'text',text,start:0,end:text.length,page:6,color:'green',generationStatus:'empty'});cached.pending=true;localStorage.setItem(key,JSON.stringify(cached));},{userId:user.id,text:engineeringText});
 await page.reload();await page.getByRole('tab',{name:/Highlights/}).click();await page.locator('.highlight-item').filter({hasText:engineeringText}).getByRole('button',{name:'Generate flashcards',exact:true}).click();await saved();
 const listCard=tables.flashcards.find(c=>c.data.highlightId==='engineering-list-regression');assert.ok(listCard);assert.equal(listCard.data.sourcePage,6);
 const listQuiz=tables.quizzes.flatMap(q=>q.questions).find(q=>q.highlightId==='engineering-list-regression');assert.equal(listQuiz.expectedItems.length,8);
 await navigate('flashcards');await page.getByLabel('Search flashcards').fill('Which 8 items');await page.getByRole('button',{name:'Tap to reveal answer'}).click();assert.ok((await page.locator('.study-answer-text').textContent()).includes('long-term performance'));
 await navigate('quiz');await page.getByLabel('Question type').selectOption('enumeration');await page.locator('#quiz-answer').fill(listQuiz.correctAnswer);await page.getByRole('button',{name:'Check answer',exact:true}).click();await page.getByRole('heading',{name:'Correct',exact:true}).waitFor();await saved();await page.reload();await page.getByRole('heading',{name:'Correct',exact:true}).waitFor();await page.getByLabel('Question type').selectOption('');await saved();
 await page.goto(readerUrl);await page.locator('.pdf-text-layer span').first().waitFor();
-await page.evaluate(userId=>{const key='herin:cloud:'+userId;const cached=JSON.parse(localStorage.getItem(key));cached.base=structuredClone(cached.model);const id=cached.model.pdfs.find(p=>p.kind!=='note').id;cached.model.extractedTexts[id].pages[0].text+='\u0000\uD800';cached.pending=true;localStorage.setItem(key,JSON.stringify(cached));},user.id);
+await page.evaluate(userId=>{const key='paldo:cloud:'+userId;const cached=JSON.parse(localStorage.getItem(key));cached.base=structuredClone(cached.model);const id=cached.model.pdfs.find(p=>p.kind!=='note').id;cached.model.extractedTexts[id].pages[0].text+='\u0000\uD800';cached.pending=true;localStorage.setItem(key,JSON.stringify(cached));},user.id);
 await page.reload();await page.locator('.topbar-title').waitFor();await saved();assert.ok(tables.pdfs[0].extracted_text.pages[0].text.endsWith('\uFFFD\uFFFD'));
 await navigate('flashcards');await page.getByRole('button',{name:'Tap to reveal answer'}).click();await page.getByRole('button',{name:'Good',exact:true}).click();await saved();assert.equal(tables.flashcards[0].data.rating,'Good');
 await navigate('quiz');const answer=page.locator('#quiz-answer');if(await answer.count()){await answer.fill('wrong answer');await page.getByRole('button',{name:'Check answer',exact:true}).click();}else await page.locator('.quiz-options button').first().click();await saved();assert.ok(tables.user_preferences[0].data.quizSession.status);
@@ -167,7 +167,7 @@ await require('./share-flow.cjs').run({browser,context,page,tables,sharedPdfs,ba
 await navigate('schedule');await page.getByRole('button',{name:'Add class',exact:true}).first().click();await page.getByLabel('Class name',{exact:true}).fill('Cloud Biology');await page.getByRole('dialog').getByRole('button',{name:'Mon',exact:true}).click();await page.getByLabel('Start time').fill('10:00');await page.getByLabel('End time').fill('11:00');await page.getByRole('dialog').getByRole('button',{name:'Add class',exact:true}).click();await saved();assert.equal(tables.classes[0].name,'Cloud Biology');
 await page.getByRole('button',{name:'Add deadline',exact:true}).click();await page.getByLabel('Assignment',{exact:true}).fill('Cloud homework');await page.getByLabel('Due date and time').fill('2026-10-01T12:00');await page.getByRole('button',{name:'Save deadline',exact:true}).click();await saved();assert.equal(tables.assignments[0].title,'Cloud homework');
 await navigate('settings');await page.getByRole('button',{name:'Plum',exact:true}).click();await page.getByLabel('Color mode').selectOption('dark');await saved();await page.reload();await page.getByLabel('Color mode').waitFor();assert.equal(await page.locator('html').getAttribute('data-theme'),'plum');assert.equal(await page.locator('html').getAttribute('data-mode'),'dark');
-if(process.env.HERIN_DESIGN_TEST==='1'){
+if(process.env.PALDO_DESIGN_TEST==='1'){
  tables.pdfs[0].data.subject='Biology';
  await page.reload();await page.locator('.topbar-title').waitFor();
  for(const route of ['','schedule','pdfs','notes','flashcards','quiz','settings','pdfs/'+tables.pdfs[0].data.id]){await navigate(route);await design(page,'populated-'+(route.replace('/','-')||'dashboard'));}
@@ -195,7 +195,7 @@ if(pushTest){assert.equal(tables.push_subscriptions.length,0);assert.equal(await
 await page.getByLabel('Email',{exact:true}).fill(user.email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Log in',exact:true}).click();await page.locator('.topbar-title').waitFor();
 await page.goto(readerUrl);await page.locator('.pdf-overlay > div').first().waitFor();await page.getByText('Cloud notes survive refresh.',{exact:true}).waitFor();
 await navigate('settings');await saved();await page.getByRole('button',{name:'Log out',exact:true}).click();await page.getByRole('button',{name:'Log in',exact:true}).waitFor();user.id='cccccccc-cccc-4ccc-cccc-cccccccccccc';user.email='second@example.test';await page.getByLabel('Email',{exact:true}).fill(user.email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Log in',exact:true}).click();await page.locator('.topbar-title').waitFor();await navigate('pdfs');assert.equal(await page.getByText('Biology-course.pdf',{exact:true}).count(),0);assert.equal(await page.locator('html').getAttribute('data-theme'),'ocean');
-await page.evaluate(()=>{localStorage.setItem('studydesk:pdfs',JSON.stringify([{id:'legacy-note',name:'Imported personal note',kind:'note',status:'ready'}]));localStorage.setItem('studydesk:notes',JSON.stringify({'legacy-note':{content:'My existing local note'}}));});await navigate('settings');await page.getByRole('button',{name:'Import local workspace',exact:true}).click();await page.waitForLoadState('domcontentloaded');await page.getByRole('button',{name:'Import local workspace',exact:true}).waitFor();await saved();assert.ok(tables.notes.some(n=>n.user_id===user.id&&n.content==='My existing local note'));assert.ok(tables.pdfs.some(p=>p.user_id==='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa'));
+await page.evaluate(()=>{localStorage.setItem('paldo:pdfs',JSON.stringify([{id:'legacy-note',name:'Imported personal note',kind:'note',status:'ready'}]));localStorage.setItem('paldo:notes',JSON.stringify({'legacy-note':{content:'My existing local note'}}));});await navigate('settings');await page.getByRole('button',{name:'Import local workspace',exact:true}).click();await page.waitForLoadState('domcontentloaded');await page.getByRole('button',{name:'Import local workspace',exact:true}).waitFor();await saved();assert.ok(tables.notes.some(n=>n.user_id===user.id&&n.content==='My existing local note'));assert.ok(tables.pdfs.some(p=>p.user_id==='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa'));
 assert.deepEqual(errors,[]);fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:'test-results/supabase-browser.png',fullPage:true});
 console.log('PASS simulated Supabase browser: signup confirmation, login/session, private PDF upload/reopen, highlights, notes, flashcards, quiz, classes, assignments, themes, RLS error/retry, offline recovery, reminders, blocked logout while unsynced, logout, relogin, account isolation, legacy import, layouts, zero unexpected console/page errors');
 }finally{await browser.close();}

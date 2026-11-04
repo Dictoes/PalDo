@@ -95,7 +95,7 @@ begin
    raise exception 'Invalid PDF metadata.';
   end if;
   object_path:=owner_id::text||'/shared/'||p_share_id::text||'.pdf';
-  if not exists(select 1 from storage.objects where bucket_id='herin-pdfs' and name=object_path) then
+  if not exists(select 1 from storage.objects where bucket_id='paldo-pdfs' and name=object_path) then
    raise exception 'The attached PDF is unavailable.';
   end if;
  end if;

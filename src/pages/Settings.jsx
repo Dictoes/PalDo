@@ -1,5 +1,4 @@
 import SharedLinksManager from '../components/common/SharedLinksManager';
-import SupportHerin from '../components/common/SupportHerin';
 import { useAuth } from '../context/AuthContext';
 import { hasLegacyData, importLegacyData } from '../utils/importLegacy';
 import OfflineStatus from '../components/common/OfflineStatus';
@@ -149,7 +148,7 @@ export default function Settings() {
   }
 
   return (
-    <AppLayout title="Settings" subtitle="Manage reminders and your data"><section className="card settings-section"><h2>Help & privacy</h2><SupportHerin/><p>Learn how to use PalDo and how your information is handled.</p><div className="help-links"><a href="#/guide" target="_blank" rel="noopener noreferrer">User guide</a><a href="#/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a><a href="#/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a></div></section>
+    <AppLayout title="Settings" subtitle="Manage reminders and your data"><section className="card settings-section"><h2>Help & privacy</h2><p>Learn how to use PalDo and how your information is handled.</p><div className="help-links"><a href="#/guide" target="_blank" rel="noopener noreferrer">User guide</a><a href="#/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a><a href="#/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a></div></section>
       {auth && <div className="card settings-section"><h2>Account</h2><div className="settings-row"><span>{auth.session?.user.email}</span><button className="btn btn-secondary" disabled={loggingOut} onClick={async()=>{setLoggingOut(true);try{await auth.logout();}catch(e){pushToast(e.message,'error');}finally{setLoggingOut(false);}}}>{loggingOut?'Saving and logging out...':'Log out'}</button></div></div>}
       {auth && <SharedLinksManager/>}{auth && hasLegacyData() && <div className="card settings-section"><h2>Existing data on this device</h2><p>Copy your previous local PalDo workspace into this account. Your original local copy will be kept.</p><button className="btn btn-secondary" disabled={importing} onClick={async()=>{setImporting(true);try{await importLegacyData();window.location.reload();}catch(e){pushToast(e.message,'error');setImporting(false);}}}>{importing?'Importing…':'Import local workspace'}</button></div>}
       <div className="card settings-section"><h2>Install & offline access</h2><OfflineStatus details/><p>Enable background reminders below to receive alerts after closing PalDo. On iPhone or iPad (iOS 16.4+), add PalDo to your Home Screen, open it there, and allow notifications.</p></div>
@@ -163,7 +162,7 @@ export default function Settings() {
             <button className="btn btn-secondary" type="button" disabled={profilePhotoBusy} onClick={() => profilePhotoInput.current?.click()}>{profilePhotoBusy ? 'Uploading…' : 'Choose photo'}</button>
           </div>
         </div>}
-        <div className="settings-row"><div><div className="label">Display name</div><div className="desc">Personalize your account across devices.</div></div><input className="input" aria-label="Display name" style={{maxWidth:220}} value={settings.displayName || ''} onChange={e => updateSettings({displayName:e.target.value})} /></div>
+        <div className="settings-row"><div><div className="label">Display name</div><div className="desc">Personalize your workspace.</div></div><input className="input" aria-label="Display name" style={{maxWidth:220}} value={settings.displayName || ''} onChange={e => updateSettings({displayName:e.target.value})} /></div>
         <div className="settings-row"><div><div className="label">Color mode</div><div className="desc">Choose your reading environment.</div></div><select className="select" aria-label="Color mode" value={settings.mode || 'system'} onChange={e => updateSettings({mode:e.target.value})}><option value="light">Light</option><option value="dark">Dark</option><option value="system">Follow system</option></select></div>
         <div className="theme-gallery-heading">
           <div><div className="label">Study theme</div><div className="desc">Preview a palette, then apply the one that feels comfortable.</div></div>
@@ -230,7 +229,7 @@ export default function Settings() {
           <div>
             <div className="label">Remind me before class or assignment deadline</div>
             <div className="desc">
-              Enable class, assignment, and saved reminders for your account. For alerts while PalDo is closed, also enable background reminders on each device. Times follow your device time zone: {Intl.DateTimeFormat().resolvedOptions().timeZone}.
+              Enable class, assignment, and saved reminders in this workspace. Times follow your device time zone: {Intl.DateTimeFormat().resolvedOptions().timeZone}.
             </div>
           </div>
           <label className="switch">
@@ -262,13 +261,13 @@ export default function Settings() {
           </select>
         </div>
 
-        <div className="settings-row">
+        {auth ? <div className="settings-row">
           <div><div className="label">Background reminders on this device</div><div className="desc">{pushEnabled?'This device is registered. Delivery requires account reminders to be on, an internet connection, and notifications allowed by your device.':'Receive reminders with the PalDo tab closed. Your browser or operating system may delay delivery; force-quitting or disabling background activity can stop it.'}</div></div>
           <button className="btn btn-secondary" disabled={pushBusy||!backgroundPushSupported()} onClick={toggleBackground}>{pushBusy?'Updating...':pushEnabled?'Disable on this device':'Enable background reminders'}</button>
-        </div>
-        {!backgroundPushSupported()&&<p>On iPhone or iPad, open PalDo from your Home Screen. Otherwise, use a browser that supports push notifications.</p>}
-        {pushError&&<p role="alert">{pushError}</p>}
-        {pushEnabled&&<button className="btn btn-secondary" disabled={pushBusy} onClick={async()=>{setPushBusy(true);setPushError('');try{await testBackgroundPush();pushToast('Test sent. Check your device notifications.','success');}catch(e){setPushError(e.message);}finally{setPushBusy(false);}}}>Send test notification</button>}
+        </div> : <p>Background reminders need a separately configured PalDo Supabase project. Local reminders work while this app is open.</p>}
+        {auth&&!backgroundPushSupported()&&<p>On iPhone or iPad, open PalDo from your Home Screen. Otherwise, use a browser that supports push notifications.</p>}
+        {auth&&pushError&&<p role="alert">{pushError}</p>}
+        {auth&&pushEnabled&&<button className="btn btn-secondary" disabled={pushBusy} onClick={async()=>{setPushBusy(true);setPushError('');try{await testBackgroundPush();pushToast('Test sent. Check your device notifications.','success');}catch(e){setPushError(e.message);}finally{setPushBusy(false);}}}>Send test notification</button>}
         {notificationsSupported() && (
           <div className="settings-row">
             <div>
@@ -293,13 +292,13 @@ export default function Settings() {
         <div className="settings-row">
           <div>
             <div className="label">Where your data lives</div>
-            <div className="desc">Your study data is saved to your Supabase account. PDF files are stored in a private bucket. This device keeps a cache for offline work.</div>
+            <div className="desc">{auth?'Your study data is saved to your separately configured PalDo Supabase account. PDF files are stored in a private bucket. This device keeps a cache for offline work.':'Your workspace and PDFs stay in this browser on this computer. AI generation sends selected PDF text to Google Gemini.'}</div>
           </div>
         </div>
         <div className="settings-row">
           <div>
             <div className="label">Export your data</div>
-            <div className="desc">Download schedules, notes, highlights, flashcards, quizzes, and preferences as JSON. Original PDF files are not included; download them separately. This is an export, not an automatic restore backup. Wait for "Saved to Supabase" before clearing browser data.</div>
+            <div className="desc">Download schedules, notes, highlights, flashcards, quizzes, and preferences as JSON. Original PDF files are not included; download them separately. This is an export, not an automatic restore backup. In local-only mode, export data before clearing browser storage.</div>
           </div>
           <button className="btn btn-secondary" onClick={handleExport}>
             <Download size={15} /> Export
@@ -308,7 +307,7 @@ export default function Settings() {
         <div className="settings-row">
           <div>
             <div className="label">Clear all data</div>
-            <div className="desc">Permanently delete your schedule, PDFs, notes, and highlights from your account and this device.</div>
+            <div className="desc">{auth?'Permanently delete your schedule, PDFs, notes, and highlights from your account and this device.':'Permanently delete your local schedule, PDFs, notes, and highlights from this browser.'}</div>
           </div>
           <button className="btn btn-danger" onClick={() => setConfirmClear(true)}>
             <Trash2 size={15} /> Clear data
@@ -319,7 +318,7 @@ export default function Settings() {
       {confirmClear && (
         <ConfirmDialog
           title="Clear all data?"
-          message="This permanently deletes every class, PDF, note, and highlight from your account and this device. This can't be undone."
+          message={auth?"This permanently deletes every class, PDF, note, and highlight from your account and this device. This can't be undone.":"This permanently deletes every local class, PDF, note, and highlight from this browser. This can't be undone."}
           confirmLabel="Clear everything"
           onCancel={() => setConfirmClear(false)}
           onConfirm={async () => {

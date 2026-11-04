@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MAX_PROFILE_PHOTO_SIZE, PROFILE_PHOTO_BUCKET, validateProfilePhoto } from '../src/utils/profilePhoto.js';
 
 test('profile picture accepts supported image formats up to 5 MB', () => {
-  assert.equal(PROFILE_PHOTO_BUCKET, 'herin-profile-photos');
+  assert.equal(PROFILE_PHOTO_BUCKET, 'paldo-profile-photos');
   for (const type of ['image/jpeg', 'image/png', 'image/webp', 'image/gif']) {
     assert.doesNotThrow(() => validateProfilePhoto({ type, size: MAX_PROFILE_PHOTO_SIZE }));
   }

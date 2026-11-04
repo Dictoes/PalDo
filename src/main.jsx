@@ -18,5 +18,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
    const check=()=>{if(navigator.onLine)registration.update().catch(()=>{});};
    window.addEventListener('focus',check);window.addEventListener('online',check);
    setInterval(check,60000);
- }).catch(()=>window.dispatchEvent(new CustomEvent('herin-offline-error',{detail:'Offline preparation failed. Reconnect and reload.'}))));
+ }).catch(()=>window.dispatchEvent(new CustomEvent('paldo-offline-error',{detail:'Offline preparation failed. Reconnect and reload.'}))));
 }

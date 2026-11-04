@@ -17,7 +17,7 @@ export default function AuthProvider({children}) {
     else clearPushOwner().catch(()=>{});
   },[session?.user.id]);
   useEffect(()=>{
-    if(!supabase){setError('Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then restart PalDo.');return;}
+    if(!supabase){closeCloud();setError('');setReady(true);return;}
     let userId;
     const {data}=supabase.auth.onAuthStateChange((event,next)=>{
       if(event==='PASSWORD_RECOVERY')setPasswordRecovery(true);
@@ -43,8 +43,8 @@ export default function AuthProvider({children}) {
     setSession(current=>current?{...current,user:data.user}:current);
   }
   async function logout() {await flushCloud();await disableBackgroundPush();const {error}=await supabase.auth.signOut();if(error)throw error;closeCloud();setSession(null);setReady(true);}
-  return <AuthContext.Provider value={{session,logout,updateProfilePhoto}}>
-    {error?<main className="auth-shell"><section className="card auth-card"><h1>Workspace unavailable</h1><p role="alert">{error}</p><p>Check your connection and ensure the PalDo database migration has been applied.</p><button className="btn btn-primary" onClick={()=>setRetry(n=>n+1)}>Retry</button>{session&&<button className="btn btn-secondary" onClick={()=>logout().then(()=>setError('')).catch(e=>setError(e.message))}>Log out</button>}</section></main>:passwordRecovery?<AuthForm recovery onRecoveryComplete={()=>setPasswordRecovery(false)}/>:!ready?<main className="auth-shell" role="status">Loading your workspace…</main>:session?<React.Fragment key={session.user.id}>{children}</React.Fragment>:<AuthForm/>}
+  return <AuthContext.Provider value={supabase?{session,logout,updateProfilePhoto}:null}>
+    {!supabase?children:error?<main className="auth-shell"><section className="card auth-card"><h1>Workspace unavailable</h1><p role="alert">{error}</p><p>Check your connection and ensure the PalDo database migration has been applied.</p><button className="btn btn-primary" onClick={()=>setRetry(n=>n+1)}>Retry</button>{session&&<button className="btn btn-secondary" onClick={()=>logout().then(()=>setError('')).catch(e=>setError(e.message))}>Log out</button>}</section></main>:passwordRecovery?<AuthForm recovery onRecoveryComplete={()=>setPasswordRecovery(false)}/>:!ready?<main className="auth-shell" role="status">Loading your workspace…</main>:session?<React.Fragment key={session.user.id}>{children}</React.Fragment>:<AuthForm/>}
   </AuthContext.Provider>;
 }
 function AuthForm({recovery=false,onRecoveryComplete=()=>{}}){
@@ -71,7 +71,7 @@ function AuthForm({recovery=false,onRecoveryComplete=()=>{}}){
   const description=recovery?'Create a new password for your PalDo account.':forgot?'Enter your email and we’ll send you a reset link.':signup?'Start organizing your study space in one place.':'Sign in to continue to your study workspace.';
   return <main className="auth-shell">
     <header className="auth-header">
-      <Link to="/" className="auth-brand"><img src={`${import.meta.env.BASE_URL}herin-logo.svg`} alt="" width="40" height="40"/><span>PalDo<small>Your learning space</small></span></Link>
+      <Link to="/" className="auth-brand"><img src={`${import.meta.env.BASE_URL}paldo-logo.svg`} alt="" width="40" height="40"/><span>PalDo<small>Your learning space</small></span></Link>
       <nav aria-label="Help and information"><Link to="/guide">User guide</Link><Link to="/privacy">Privacy</Link></nav>
     </header>
     <div className="auth-content">
@@ -104,6 +104,6 @@ function AuthForm({recovery=false,onRecoveryComplete=()=>{}}){
         <p className="auth-help">Need a hand? <Link to="/guide">Visit the user guide</Link></p>
       </section>
     </div>
-    <footer className="auth-footer"><span>© {new Date().getFullYear()} PalDo · Your learning space</span><nav aria-label="Legal"><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Use</Link><a href="mailto:johnbenedictbucao2@gmail.com">Contact</a></nav></footer>
+    <footer className="auth-footer"><span>© {new Date().getFullYear()} PalDo · Your learning space</span><nav aria-label="Legal"><Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms of Use</Link></nav></footer>
   </main>;
 }

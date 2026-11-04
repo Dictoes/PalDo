@@ -7,7 +7,7 @@ export default function usePersistedState(read, write) {
   const writer = useRef(write);
   const owner = useRef(cloudUser());
   const reader = useRef(read);
-  useEffect(()=>{const refresh=()=>{if(owner.current!==cloudUser())return;const next=reader.current();current.current=next;setValue(next);};window.addEventListener('herin-cloud-refresh',refresh);return()=>window.removeEventListener('herin-cloud-refresh',refresh);},[]);
+  useEffect(()=>{const refresh=()=>{if(owner.current!==cloudUser())return;const next=reader.current();current.current=next;setValue(next);};window.addEventListener('paldo-cloud-refresh',refresh);return()=>window.removeEventListener('paldo-cloud-refresh',refresh);},[]);
   // Persist the account-scoped pending snapshot before updating the UI.
   // The global sync indicator reports when Supabase confirms the queued changes.
   const set = useCallback(update => {

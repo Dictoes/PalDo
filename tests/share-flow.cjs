@@ -26,7 +26,7 @@ exports.run=async({browser,context,page,tables,sharedPdfs,base,readerUrl,navigat
     if(body.action==='check')return route.fulfill({contentType:'application/json',body:JSON.stringify({available:true,file_name:pdf.name,file_size:pdf.size})});
     if(body.action==='download'){
      if(expireNextDownload){expireNextDownload=false;return route.fulfill({status:410,contentType:'application/json',body:JSON.stringify({error:'The signed URL expired.'})});}
-     return route.fulfill({contentType:'application/json',body:JSON.stringify({url:`https://ycejqtvemiesuiflyqmw.supabase.co/storage/v1/object/sign/herin-pdfs/${share.user_id}/shared/${body.share_id}.pdf?token=short-lived`,expires_in:300})});
+     return route.fulfill({contentType:'application/json',body:JSON.stringify({url:`https://paldo-test.supabase.co/storage/v1/object/sign/paldo-pdfs/${share.user_id}/shared/${body.share_id}.pdf?token=short-lived`,expires_in:300})});
     }
    }
    if(target.pathname==='/rest/v1/rpc/get_shared_study'){
@@ -34,7 +34,7 @@ exports.run=async({browser,context,page,tables,sharedPdfs,base,readerUrl,navigat
     const data=share?[{title:share.title,subject:share.subject,content_snapshot:share.content_snapshot,created_at:share.created_at,pdf_file_name:share.pdf_file_name,pdf_file_size:share.pdf_file_size,pdf_mime_type:share.pdf_mime_type,pdf_attached_at:share.pdf_attached_at}]:[];
     return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
    }
-   if(target.pathname.includes('/storage/v1/object/sign/herin-pdfs/')){
+   if(target.pathname.includes('/storage/v1/object/sign/paldo-pdfs/')){
     const id=target.pathname.split('/').at(-1).replace(/\.pdf$/,''),pdf=sharedPdfs.get(id);
     if(!pdf)return route.fulfill({status:404,body:'Not found'});
     return route.fulfill({status:200,headers:{'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="${pdf.name}"`},body:pdf.bytes});

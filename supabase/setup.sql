@@ -1,4 +1,4 @@
--- HERIN: paste this WHOLE file into a NEW Supabase SQL Editor query.
+-- PALDO: paste this WHOLE file into a NEW Supabase SQL Editor query.
 -- Safe to rerun against the schema supplied with this project. No tables or rows are dropped.
 begin;
 
@@ -80,105 +80,105 @@ alter table public.profiles enable row level security;
 create index if not exists idx_profiles_user_id on public.profiles(user_id);
 drop trigger if exists update_profiles_updated_at on public.profiles;
 create trigger update_profiles_updated_at before update on public.profiles for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.profiles;
-create policy herin_owner on public.profiles for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.profiles;
+create policy paldo_owner on public.profiles for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.profiles to authenticated;
 
 alter table public.user_preferences enable row level security;
 create index if not exists idx_user_preferences_user_id on public.user_preferences(user_id);
 drop trigger if exists update_user_preferences_updated_at on public.user_preferences;
 create trigger update_user_preferences_updated_at before update on public.user_preferences for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.user_preferences;
-create policy herin_owner on public.user_preferences for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.user_preferences;
+create policy paldo_owner on public.user_preferences for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.user_preferences to authenticated;
 
 alter table public.classes enable row level security;
 create index if not exists idx_classes_user_id on public.classes(user_id);
 drop trigger if exists update_classes_updated_at on public.classes;
 create trigger update_classes_updated_at before update on public.classes for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.classes;
-create policy herin_owner on public.classes for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.classes;
+create policy paldo_owner on public.classes for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.classes to authenticated;
 
 alter table public.pdfs enable row level security;
 create index if not exists idx_pdfs_user_id on public.pdfs(user_id);
 drop trigger if exists update_pdfs_updated_at on public.pdfs;
 create trigger update_pdfs_updated_at before update on public.pdfs for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.pdfs;
-create policy herin_owner on public.pdfs for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.pdfs;
+create policy paldo_owner on public.pdfs for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.pdfs to authenticated;
 
 alter table public.notes enable row level security;
 create index if not exists idx_notes_user_id on public.notes(user_id);
 drop trigger if exists update_notes_updated_at on public.notes;
 create trigger update_notes_updated_at before update on public.notes for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.notes;
-create policy herin_owner on public.notes for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.notes;
+create policy paldo_owner on public.notes for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.notes to authenticated;
 
 alter table public.highlights enable row level security;
 create index if not exists idx_highlights_user_id on public.highlights(user_id);
 drop trigger if exists update_highlights_updated_at on public.highlights;
 create trigger update_highlights_updated_at before update on public.highlights for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.highlights;
-create policy herin_owner on public.highlights for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.highlights;
+create policy paldo_owner on public.highlights for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.highlights to authenticated;
 
 alter table public.flashcards enable row level security;
 create index if not exists idx_flashcards_user_id on public.flashcards(user_id);
 drop trigger if exists update_flashcards_updated_at on public.flashcards;
 create trigger update_flashcards_updated_at before update on public.flashcards for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.flashcards;
-create policy herin_owner on public.flashcards for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.flashcards;
+create policy paldo_owner on public.flashcards for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.flashcards to authenticated;
 
 alter table public.quizzes enable row level security;
 create index if not exists idx_quizzes_user_id on public.quizzes(user_id);
 drop trigger if exists update_quizzes_updated_at on public.quizzes;
 create trigger update_quizzes_updated_at before update on public.quizzes for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.quizzes;
-create policy herin_owner on public.quizzes for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.quizzes;
+create policy paldo_owner on public.quizzes for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.quizzes to authenticated;
 
 alter table public.assignments enable row level security;
 create index if not exists idx_assignments_user_id on public.assignments(user_id);
 drop trigger if exists update_assignments_updated_at on public.assignments;
 create trigger update_assignments_updated_at before update on public.assignments for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.assignments;
-create policy herin_owner on public.assignments for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.assignments;
+create policy paldo_owner on public.assignments for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.assignments to authenticated;
 
 alter table public.reminders enable row level security;
 create index if not exists idx_reminders_user_id on public.reminders(user_id);
 drop trigger if exists update_reminders_updated_at on public.reminders;
 create trigger update_reminders_updated_at before update on public.reminders for each row execute function public.update_updated_at_column();
-drop policy if exists herin_owner on public.reminders;
-create policy herin_owner on public.reminders for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists paldo_owner on public.reminders;
+create policy paldo_owner on public.reminders for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.reminders to authenticated;
 
-insert into storage.buckets(id,name,public,allowed_mime_types) values('herin-pdfs','herin-pdfs',false,array['application/pdf'])
+insert into storage.buckets(id,name,public,allowed_mime_types) values('paldo-pdfs','paldo-pdfs',false,array['application/pdf'])
 on conflict(id) do update set public=false, allowed_mime_types=excluded.allowed_mime_types;
 
 insert into storage.buckets(id,name,public,allowed_mime_types,file_size_limit)
-values('herin-profile-photos','herin-profile-photos',false,array['image/jpeg','image/png','image/webp','image/gif'],5242880)
+values('paldo-profile-photos','paldo-profile-photos',false,array['image/jpeg','image/png','image/webp','image/gif'],5242880)
 on conflict(id) do update set public=false, allowed_mime_types=excluded.allowed_mime_types, file_size_limit=excluded.file_size_limit;
 
-drop policy if exists herin_profile_photos_owner on storage.objects;
-create policy herin_profile_photos_owner on storage.objects for all to authenticated
-using (bucket_id='herin-profile-photos' and name=((select auth.uid())::text || '/avatar'))
-with check (bucket_id='herin-profile-photos' and name=((select auth.uid())::text || '/avatar'));
+drop policy if exists paldo_profile_photos_owner on storage.objects;
+create policy paldo_profile_photos_owner on storage.objects for all to authenticated
+using (bucket_id='paldo-profile-photos' and name=((select auth.uid())::text || '/avatar'))
+with check (bucket_id='paldo-profile-photos' and name=((select auth.uid())::text || '/avatar'));
 
-drop policy if exists herin_pdfs_read on storage.objects;
-create policy herin_pdfs_read on storage.objects for select to authenticated
-using (bucket_id = 'herin-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]);
-drop policy if exists herin_pdfs_insert on storage.objects;
-create policy herin_pdfs_insert on storage.objects for insert to authenticated
- with check (bucket_id = 'herin-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]);
-drop policy if exists herin_pdfs_update on storage.objects;
-create policy herin_pdfs_update on storage.objects for update to authenticated
-using (bucket_id = 'herin-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]) with check (bucket_id = 'herin-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]);
-drop policy if exists herin_pdfs_delete on storage.objects;
-create policy herin_pdfs_delete on storage.objects for delete to authenticated
-using (bucket_id = 'herin-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]);
+drop policy if exists paldo_pdfs_read on storage.objects;
+create policy paldo_pdfs_read on storage.objects for select to authenticated
+using (bucket_id = 'paldo-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]);
+drop policy if exists paldo_pdfs_insert on storage.objects;
+create policy paldo_pdfs_insert on storage.objects for insert to authenticated
+ with check (bucket_id = 'paldo-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]);
+drop policy if exists paldo_pdfs_update on storage.objects;
+create policy paldo_pdfs_update on storage.objects for update to authenticated
+using (bucket_id = 'paldo-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]) with check (bucket_id = 'paldo-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]);
+drop policy if exists paldo_pdfs_delete on storage.objects;
+create policy paldo_pdfs_delete on storage.objects for delete to authenticated
+using (bucket_id = 'paldo-pdfs' and (select auth.uid())::text = (storage.foldername(name))[1]);
 
 commit;

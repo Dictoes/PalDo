@@ -7,7 +7,7 @@ import {readFile,unlink} from 'node:fs/promises';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 const bundle=new URL('./.integration-runtime.mjs',import.meta.url);
 await build({entryPoints:['tests/integration-entry.jsx'],outfile:fileURLToPath(bundle),bundle:true,platform:'node',format:'esm',packages:'external',external:['react','react-dom','react-dom/*','pdfjs-dist'],define:{'import.meta.env.BASE_URL':'"/"','import.meta.env.PROD':'false'},plugins:[{name:'auth-stub',setup(b){b.onResolve({filter:/\/lib\/supabase$/},()=>({path:'supabase',namespace:'auth-stub'}));b.onLoad({filter:/.*/,namespace:'auth-stub'},()=>({contents:'export const supabase = null;',loader:'js'}));}},{name:'worker-url',setup(b){b.onResolve({filter:/\?url$/},args=>({path:args.path,namespace:'worker-url'}));b.onLoad({filter:/.*/,namespace:'worker-url'},()=>({contents:`export default ${JSON.stringify(pathToFileURL(process.cwd()+'/node_modules/pdfjs-dist/build/pdf.worker.mjs').href)}`,loader:'js'}));}}]});
-const dom=new JSDOM('<div id="root"></div>',{url:'https://herin.test/'});
+const dom=new JSDOM('<div id="root"></div>',{url:'https://paldo.test/'});
 const {window}=dom;Object.assign(globalThis,{window,location:window.location,document:window.document,localStorage:window.localStorage,indexedDB,Event:window.Event,IS_REACT_ACT_ENVIRONMENT:true});
 Object.defineProperty(globalThis,'navigator',{value:window.navigator,configurable:true});
 window.matchMedia=globalThis.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
@@ -69,7 +69,7 @@ test('scanned and damaged PDFs do not fabricate questions or remain processing',
 test('failed study write is not reported as successful generation',async()=>{
  const stop=await mount(root);const original=storage.setStudy; // write callback captured by the hook: intercept backing store instead.
  const proto=Object.getPrototypeOf(localStorage),set=proto.setItem;
- proto.setItem=function(key,value){if(key==='herin:study')throw Error('Quota');return set.call(this,key,value);};
+ proto.setItem=function(key,value){if(key==='paldo:study')throw Error('Quota');return set.call(this,key,value);};
  await act(async()=>app().addHighlight('p1',{source:'pdf',page:9,text:'Gravity is an attractive force between masses.',rects:[],color:'blue'}));
  proto.setItem=set;
  assert.equal(storage.getHighlights().p1.at(-1).generationStatus,'error');await stop();

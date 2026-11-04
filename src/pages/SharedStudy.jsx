@@ -37,7 +37,7 @@ export default function SharedStudy(){
   try{
    const {url}=await requestSharedPdf(supabase,'download',{shareId});
    const target=new URL(url),expected=new URL(supabase.supabaseUrl);
-   if(target.origin!==expected.origin||!target.pathname.includes('/storage/v1/object/sign/herin-pdfs/'))throw Error('The secure download link was invalid.');
+   if(target.origin!==expected.origin||!target.pathname.includes('/storage/v1/object/sign/paldo-pdfs/'))throw Error('The secure download link was invalid.');
    window.location.assign(target.href);
    setResult(current=>({...current,downloading:false}));
   }catch(error){
@@ -45,7 +45,7 @@ export default function SharedStudy(){
    setResult(current=>({...current,downloading:false,pdfAvailable:missing?false:current.pdfAvailable,pdfError:missing?'This PDF is currently unavailable.':'The PDF could not be downloaded. Please try again.'}));
   }
  }
- return <div className="info-shell"><header className="info-header"><Link to="/" className="info-brand"><img src={`${import.meta.env.BASE_URL}herin-logo.svg`} width="36" height="36" alt=""/>PalDo</Link><Link to="/" className="btn btn-secondary">My workspace</Link></header><main className="info-main shared-page">
+ return <div className="info-shell"><header className="info-header"><Link to="/" className="info-brand"><img src={`${import.meta.env.BASE_URL}paldo-logo.svg`} width="36" height="36" alt=""/>PalDo</Link><Link to="/" className="btn btn-secondary">My workspace</Link></header><main className="info-main shared-page">
  {result.loading?<p role="status">Loading shared study…</p>:result.missing?<section className="card shared-unavailable"><Link2Off size={32} aria-hidden="true"/><h1>This study link is no longer available.</h1><p>It may have been removed, stopped, or expired. Ask the sender for a new link.</p><Link className="btn btn-primary" to="/">Open PalDo</Link></section>:result.error?<section className="card"><h1>Could not load this study link</h1><p>Check your connection and try again.</p><button className="btn btn-primary" onClick={()=>setRetry(v=>v+1)}>Retry</button></section>:<><div className="info-intro"><span className="info-emblem"><BookOpen size={26} aria-hidden="true"/></span><p className="shared-kicker">Shared study · Read-only snapshot</p><h1>{result.study.title}</h1>{result.study.subject&&<p>{result.study.subject}</p>}<small>Shared <time dateTime={result.study.created_at}>{new Date(result.study.created_at).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})}</time></small></div><SharedStudyContent snapshot={result.study.content_snapshot}/>{result.study.pdf_file_name&&<section className="card shared-pdf"><div><FileText size={22} aria-hidden="true"/><span><h2>Attached PDF</h2><strong>{result.study.pdf_file_name}</strong><small>{formatFileSize(result.study.pdf_file_size)}</small></span></div>{result.pdfAvailable?<button className="btn btn-primary" disabled={result.downloading} onClick={downloadPdf}><Download size={17} aria-hidden="true"/>{result.downloading?'Downloading PDF…':'Download PDF'}</button>:<p role="status">This PDF is currently unavailable.</p>}{result.pdfError&&<p role="alert">{result.pdfError}</p>}</section>}<p className="share-caption">This is the version shared on the date above. Changes to the original do not update this snapshot. Check study answers against your lesson source.</p></>}
  <footer className="info-footer"><Link to="/guide">How to use PalDo</Link><Link to="/privacy">Privacy policy</Link></footer></main></div>;
 }

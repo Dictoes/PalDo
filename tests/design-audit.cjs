@@ -1,7 +1,7 @@
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 exports.capture=async(page,name)=>{
- const dir=process.env.HERIN_DESIGN_DIR||'test-results/design';fs.mkdirSync(dir,{recursive:true});
+ const dir=process.env.PALDO_DESIGN_DIR||'test-results/design';fs.mkdirSync(dir,{recursive:true});
  for(const width of [360,768,1440])for(const mode of ['light','dark']){
   await page.setViewportSize({width,height:960});
   await page.evaluate(mode=>{document.documentElement.dataset.mode=mode;window.scrollTo(0,0);},mode);

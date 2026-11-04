@@ -70,7 +70,7 @@ export default function AppLayout({ title, subtitle, actions, children }) {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-heading">
-            <img className="mobile-brand" src={`${import.meta.env.BASE_URL}herin-logo.svg`} width="30" height="30" alt="PalDo" />
+            <img className="mobile-brand" src={`${import.meta.env.BASE_URL}paldo-logo.svg`} width="30" height="30" alt="PalDo" />
             <button
               className="btn btn-ghost btn-icon menu-btn"
               aria-label="Open navigation menu"

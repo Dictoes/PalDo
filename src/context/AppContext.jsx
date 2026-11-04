@@ -140,11 +140,11 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     const fail = () => pushToast('Storage is full or unavailable. Recent changes may not be saved. Export your data from Settings.', 'error');
-    window.addEventListener('herin-storage-error', fail);
+    window.addEventListener('paldo-storage-error', fail);
     const refresh = () => setNow(new Date());
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
-    return () => { window.removeEventListener('herin-storage-error', fail); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+    return () => { window.removeEventListener('paldo-storage-error', fail); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
   }, [pushToast]);
 
   // Reminders use this device's local time. Record each occurrence across refreshes.
@@ -165,7 +165,7 @@ export function AppProvider({ children }) {
         const [hour, minute] = cls.startTime.split(':').map(Number);
         const start = new Date(date); start.setHours(hour, minute, 0, 0);
         const diff = (start.getTime() - now.getTime()) / 60000;
-        const key = `herin:reminder:${cls.id}:${start.getTime()}`;
+        const key = `paldo:reminder:${cls.id}:${start.getTime()}`;
         let sent = notifiedRef.current.has(key);
         sent ||= !!storage.getReminders()[key]?.completed;
         if (diff <= settings.reminderMinutes && diff >= 0 && !sent) {

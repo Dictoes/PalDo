@@ -1,15 +1,19 @@
 # PalDo
 
-A React/Vite student workspace with Supabase authentication, private PDFs, notes, highlights, study generation, classes, assignments, reminders, and saved themes. See [SUPABASE.md](SUPABASE.md) for database setup, email redirects, and importing the previous local workspace.
+A standalone React/Vite student workspace with local PDFs, notes, highlights, study generation, classes, assignments, reminders, and saved themes. It does not use Herin's backend or deployment. Local-only mode is the default; cloud accounts and sharing require a separately configured PalDo Supabase project.
 
 ## Run
 
-Use Node.js 20.19+ or a newer supported LTS version.
+Use Node.js 20.19+ or a newer supported LTS version. Copy `.env.example` to `.env.local`, then add your Gemini API key to `PALDO_GEMINI_API_KEY`. Keep the key server-side: do not prefix it with `VITE_` and never commit `.env.local`.
 
 ```sh
 npm ci
 npm run dev
 ```
+
+The app and its AI endpoint run on localhost. During development, the Vite server sends selected PDF text to Google's Gemini API; the API key remains on the local server. A Gemini API key and internet access are required for AI generation. App data otherwise stays in this browser on this computer.
+
+Supabase is optional. To enable account sync, use your own PalDo Supabase project and the `VITE_PALDO_SUPABASE_URL` and `VITE_PALDO_SUPABASE_ANON_KEY` settings described in [SUPABASE.md](SUPABASE.md). Do not use Herin project credentials.
 
 For the offline-capable production website:
 
@@ -18,7 +22,7 @@ npm run build
 npm run preview
 ```
 
-Deploy the contents of dist to an HTTPS static host. Do not open index.html through file://. Localhost is suitable for development tests. The build creates a versioned service worker containing every emitted page bundle, font/CMap resource and PDF worker. Development mode does not register it.
+No hosted deployment is configured. Do not open index.html through file://. The build creates a versioned service worker containing every emitted page bundle, font/CMap resource and PDF worker. Development mode does not register it.
 
 ## Highlight and study
 
@@ -28,7 +32,7 @@ Six colors are available. The toolbar stays above the scrolling PDF on desktop a
 
 Highlights on PDF pages and in Extracted text both generate automatically. Existing extracted-text highlights can generate cards with the button in the Highlights tab. Import creates a structured editable note without whole-document questions. Refresh extracted notes preserves cards and personal notes. Create clearer outline replaces notes only after confirmation.
 
-Generation uses local English-language rules, not AI. Supported patterns include definitions, lists, steps, causes, comparisons, conditions and formulas. It does not invent worked calculations. Multiple-choice needs four distinct definitions in the same highlight; otherwise that format is skipped. Short or unsupported selections show a message. Review and edit generated content.
+Highlight-based quick materials use local English-language rules. The AI PalDo Assistant uses Gemini with the selected PDF's extracted text. Review generated content against its source.
 
 Quiz progress, answers, score and filters survive reopening. Editing the question set resets the session. Flashcards save Again/Hard/Good/Easy ratings and simple next-review intervals.
 
@@ -36,7 +40,7 @@ Quiz progress, answers, score and filters survive reopening. Editing the questio
 
 On iPhone, use Safari > Share > Add to Home Screen. Serve over HTTPS. The production service worker caches the app, and previously opened PDF files are cached per account. Uploads require a connection. Offline edits are queued on the device and retried when reconnected. Wait for "Saved to Supabase" before clearing browser data.
 
-Supabase is the shared persistent store. Browser caches can be cleared or evicted. JSON export includes study data and preferences, but excludes original PDF bytes. Changes on another device appear after reloading.
+Without a separately configured PalDo Supabase project, browser storage is the only persistent store and is specific to this computer/browser. JSON export includes study data and preferences, but excludes original PDF bytes.
 
 ## Reminders
 

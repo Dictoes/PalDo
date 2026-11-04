@@ -14,7 +14,7 @@ async function all(table:string,columns:string,user?:string){
 async function deliver(subscription:any,payload:any){
  if(!validSubscription(subscription))throw Error('Invalid push endpoint');
  // Use the library for encryption/signing and fetch for the edge runtime transport.
- const request=webpush.generateRequestDetails(subscription,JSON.stringify(payload),{TTL:Math.max(0,Math.min(900,Math.floor((Date.parse(payload.expiresAt)-Date.now())/1000))),urgency:'normal',vapidDetails:{subject:'https://herin-phi.vercel.app',publicKey:env('PUSH_PUBLIC_KEY'),privateKey:env('PUSH_PRIVATE_KEY')}});
+ const request=webpush.generateRequestDetails(subscription,JSON.stringify(payload),{TTL:Math.max(0,Math.min(900,Math.floor((Date.parse(payload.expiresAt)-Date.now())/1000))),urgency:'normal',vapidDetails:{subject:env('PUSH_SUBJECT'),publicKey:env('PUSH_PUBLIC_KEY'),privateKey:env('PUSH_PRIVATE_KEY')}});
  const response=await fetch(request.endpoint,{method:'POST',headers:request.headers,body:new Uint8Array(request.body),redirect:'error',signal:AbortSignal.timeout(10000)});
  return response.status;
 }
@@ -22,7 +22,7 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  try {
-  if(!env('PUSH_PUBLIC_KEY')||!env('PUSH_PRIVATE_KEY'))return json({error:'Push notifications are not configured yet.'},503);
+  if(!env('PUSH_SUBJECT')||!env('PUSH_PUBLIC_KEY')||!env('PUSH_PRIVATE_KEY'))return json({error:'Push notifications are not configured yet.'},503);
   const body=await req.json();
   if(body.action==='dispatch'){
    if(!env('PUSH_CRON_SECRET')||req.headers.get('x-push-secret')!==env('PUSH_CRON_SECRET'))return json({error:'Unauthorized'},401);

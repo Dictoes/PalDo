@@ -122,7 +122,7 @@ export function createHandler({createClient, env: getEnv = env}: {
         if (!await readablePdf(file)) throw new PdfError('This file is not a readable PDF.', 400);
         stage = 'upload';
         const objectPath = pathFor(userId!, action.shareId);
-        const {error} = await db.storage.from('herin-pdfs').upload(objectPath, file, {
+        const {error} = await db.storage.from('paldo-pdfs').upload(objectPath, file, {
           contentType: 'application/pdf',
           upsert: true,
         });
@@ -141,7 +141,7 @@ export function createHandler({createClient, env: getEnv = env}: {
           .select('share_id').eq('share_id', action.shareId).eq('user_id', userId).maybeSingle();
         if (lookupError) throw new PdfError('The attached PDF could not be removed. Please retry.', 503);
         if (existing) throw new PdfError('A published PDF cannot be removed from its shared snapshot.', 409);
-        const {error} = await db.storage.from('herin-pdfs').remove([pathFor(userId!, action.shareId)]);
+        const {error} = await db.storage.from('paldo-pdfs').remove([pathFor(userId!, action.shareId)]);
         if (error) throw new PdfError('The attached PDF could not be removed. Please retry.', 503);
         return reply({removed: true});
       }
@@ -170,7 +170,7 @@ export function createHandler({createClient, env: getEnv = env}: {
       }
 
       stage = 'pdf_validation';
-      const {data: blob, error: downloadError} = await db.storage.from('herin-pdfs').download(expectedPath);
+      const {data: blob, error: downloadError} = await db.storage.from('paldo-pdfs').download(expectedPath);
       if (downloadError || !blob || blob.size !== share.pdf_file_size || !await readablePdf(blob)) {
         throw new PdfError('The attached PDF is missing or unreadable.', 404);
       }
@@ -181,7 +181,7 @@ export function createHandler({createClient, env: getEnv = env}: {
       });
 
       stage = 'signed_url';
-      const {data, error} = await db.storage.from('herin-pdfs')
+      const {data, error} = await db.storage.from('paldo-pdfs')
         .createSignedUrl(expectedPath, SIGNED_URL_SECONDS, {download: share.pdf_file_name});
       if (error || !data?.signedUrl) throw new PdfError('A secure PDF download is temporarily unavailable. Please retry.', 503);
       return reply({url: data.signedUrl, expires_in: SIGNED_URL_SECONDS});

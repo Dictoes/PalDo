@@ -1,7 +1,7 @@
 [auth]
 # Verification emails must return to the public site, including on phones.
-site_url = "https://herins.vercel.app/"
-additional_redirect_urls = ["https://herins.vercel.app/"]
+site_url = "http://localhost:5173/"
+additional_redirect_urls = ["http://localhost:5173/"]
 
 [functions.generate-study-content]
 # Authentication is explicitly verified with auth.getUser in the handler.

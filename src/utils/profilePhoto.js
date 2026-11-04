@@ -1,4 +1,4 @@
-export const PROFILE_PHOTO_BUCKET = 'herin-profile-photos';
+export const PROFILE_PHOTO_BUCKET = 'paldo-profile-photos';
 export const MAX_PROFILE_PHOTO_SIZE = 5 * 1024 * 1024;
 
 const PROFILE_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);

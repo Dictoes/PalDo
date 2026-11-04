@@ -25,7 +25,7 @@ const assert=require('node:assert/strict');
   await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration()).update();});
   await page.waitForFunction(async()=>{
    const worker=navigator.serviceWorker.controller;if(!worker)return false;
-   return new Promise(resolve=>{const channel=new MessageChannel();channel.port1.onmessage=e=>{channel.port1.close();resolve(e.data.version==='herin-shell-2');};worker.postMessage('OFFLINE_STATUS',[channel.port2]);});
+   return new Promise(resolve=>{const channel=new MessageChannel();channel.port1.onmessage=e=>{channel.port1.close();resolve(e.data.version==='paldo-shell-2');};worker.postMessage('OFFLINE_STATUS',[channel.port2]);});
   });
   await page.reload();assert.equal(await page.locator('h1').textContent(),'Deployment 2');
   await context.setOffline(true);await page.reload();assert.equal(await page.locator('h1').textContent(),'Deployment 2');

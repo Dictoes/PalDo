@@ -12,6 +12,7 @@ import {quizTypeOptions,quizTypeLabels} from '../../utils/quizTypes';
 
 export default function AIStudyAssistant({meta}) {
   const app=useApp(),navigate=useNavigate();
+  const localMode=!supabase;
   const [quantity,setQuantity]=useState(10),[difficulty,setDifficulty]=useState('mixed'),[topicId,setTopicId]=useState(''),[quizType,setQuizType]=useState('all');
   const [topics,setTopics]=useState([]),[summaries,setSummaries]=useState([]),[status,setStatus]=useState('Ready'),[error,setError]=useState('');
   const [busy,setBusy]=useState(false),[result,setResult]=useState(null),[topicForm,setTopicForm]=useState(false);
@@ -20,6 +21,13 @@ export default function AIStudyAssistant({meta}) {
   const owner=useRef(cloudUser());
   const current=()=>mounted.current&&cloudUser()===owner.current;
   async function loadExtras() {
+    if(localMode){
+      try{
+        setTopics(JSON.parse(localStorage.getItem(`paldo:ai-topics:${meta.id}`)||'[]'));
+        setSummaries(JSON.parse(localStorage.getItem(`paldo:ai-summaries:${meta.id}`)||'[]'));
+      }catch{throw Error('Saved local AI data could not be loaded. Check browser storage and retry.');}
+      return;
+    }
     const pdfId=await databaseId(meta.id,owner.current);
     const [t,g]=await Promise.all([
       supabase.from('study_topics').select('*').eq('pdf_id',pdfId).eq('user_id',owner.current).order('start_page'),
@@ -33,10 +41,12 @@ export default function AIStudyAssistant({meta}) {
     if(flight.current)return;
     flight.current=true;setBusy(true);setError('');setResult(null);
     try {
-      if(!owner.current)throw Error('Sign in to generate study materials.');
+      if(!import.meta.env.DEV&&!owner.current)throw Error('Sign in to generate study materials.');
       if(!isRetry||!retry.current){
-        retry.current={pdfId:await databaseId(meta.id,owner.current),classId:await databaseId(meta.classId,owner.current),topicId:topicId||null,contentType,quantity:Number(quantity),difficulty,quizType,requestId:crypto.randomUUID()};
-        sessionStorage.setItem(`herin:ai:${owner.current}:${meta.id}`,JSON.stringify(retry.current));
+        retry.current=import.meta.env.DEV
+          ? {pdfId:'00000000-0000-4000-8000-000000000000',classId:null,topicId:null,contentType,quantity:Number(quantity),difficulty,quizType,requestId:crypto.randomUUID()}
+          : {pdfId:await databaseId(meta.id,owner.current),classId:await databaseId(meta.classId,owner.current),topicId:topicId||null,contentType,quantity:Number(quantity),difficulty,quizType,requestId:crypto.randomUUID()};
+        sessionStorage.setItem(`paldo:ai:${owner.current||'local'}:${meta.id}`,JSON.stringify(retry.current));
       }
       let extracted=storage.getExtractedTexts()[meta.id];
       if(!(typeof extracted==='string'?extracted:extracted?.text)?.trim()) {
@@ -48,31 +58,55 @@ export default function AIStudyAssistant({meta}) {
       }
       if(!(typeof extracted==='string'?extracted:extracted?.text)?.trim())throw Error('This PDF has no readable text. Run OCR before importing a scanned PDF.');
       if(!current())return;
-      await flushCloud();
       setStatus(retry.current.contentType==='summary'?'Generating summary':retry.current.contentType==='quiz'?'Generating quiz':retry.current.contentType==='both'?'Generating flashcards and quiz':'Generating flashcards');
       const request=retry.current.quizType?retry.current:{...retry.current,quizType:'multiple'};
-      const data=await readStudyResponse(await supabase.functions.invoke('generate-study-content',{body:retry.current}),request);
+      let data;
+      if(import.meta.env.DEV){
+        const response=await fetch('/api/study/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request:retry.current,extractedText:extracted,topic:topics.find(topic=>topic.id===topicId)||null})});
+        let body=null;try{body=await response.json();}catch{}
+        data=await readStudyResponse({data:body,error:response.ok?null:new Error('Local AI request failed.'),response},request);
+        const flashcards=data.flashcards.map(card=>({id:crypto.randomUUID(),pdfId:meta.id,question:card.question,answer:card.answer,difficulty:card.difficulty,sourcePage:card.source_page,generated:true}));
+        const quizQuestions=data.quiz_questions.map(question=>({id:crypto.randomUUID(),pdfId:meta.id,type:question.type,question:question.question,options:question.choices||[],expectedItems:question.expected_items,correctAnswer:question.correct_answer,explanation:question.explanation,difficulty:question.difficulty,sourcePage:question.source_page,generated:true}));
+        app.appendStudyMaterials(meta.id,{flashcards,quizQuestions});
+        if(localMode&&data.summaries.length){
+          const previous=JSON.parse(localStorage.getItem(`paldo:ai-summaries:${meta.id}`)||'[]');
+          const next=[{id:crypto.randomUUID(),created_at:new Date().toISOString(),result:{summaries:data.summaries}},...previous].slice(0,20);
+          localStorage.setItem(`paldo:ai-summaries:${meta.id}`,JSON.stringify(next));
+        }
+      }else{
+        await flushCloud();
+        data=await readStudyResponse(await supabase.functions.invoke('generate-study-content',{body:retry.current}),request);
+      }
       if(!current())return;
-      setStatus('Saving results');await refreshCloud();await loadExtras();
-      if(current()){setResult({...data,requestedType:request.quizType,requestedQuantity:retry.current.quantity,contentType:retry.current.contentType});setStatus('Completed');sessionStorage.removeItem(`herin:ai:${owner.current}:${meta.id}`);retry.current=null;}
+      setStatus('Saving results');
+      if(import.meta.env.DEV){await loadExtras();}
+      else {await refreshCloud();await loadExtras();}
+      if(current()){setResult({...data,requestedType:request.quizType,requestedQuantity:retry.current.quantity,contentType:retry.current.contentType});setStatus('Completed');sessionStorage.removeItem(`paldo:ai:${owner.current||'local'}:${meta.id}`);retry.current=null;}
     }catch(e){if(current()){setError(e.message);setStatus('Error');}}
     finally{flight.current=false;if(current())setBusy(false);}
   }
-  useEffect(()=>{try{const saved=JSON.parse(sessionStorage.getItem(`herin:ai:${owner.current}:${meta.id}`));if(saved){retry.current=saved;setError('An earlier request may have been interrupted. Retry to retrieve its results without duplicate saves.');}}catch{}},[meta.id]);
+  useEffect(()=>{try{const saved=JSON.parse(sessionStorage.getItem(`paldo:ai:${owner.current||'local'}:${meta.id}`));if(saved){retry.current=saved;setError('An earlier request may have been interrupted. Retry to retrieve its results without duplicate saves.');}}catch{setError('An earlier AI request could not be restored. Start a new generation.');}},[meta.id]);
   async function addTopic(event){
     event.preventDefault();setError('');
     try{
+      if(localMode){
+        const topic={id:crypto.randomUUID(),name:topicName.trim(),start_page:Number(start),end_page:Number(end)};
+        const next=[...topics,topic].sort((a,b)=>a.start_page-b.start_page);
+        localStorage.setItem(`paldo:ai-topics:${meta.id}`,JSON.stringify(next));
+        setTopics(next);setTopicId(topic.id);setTopicForm(false);setTopicName('');
+        return;
+      }
       const pdfId=await databaseId(meta.id,owner.current);
       const {data,error:saveError}=await supabase.from('study_topics').insert({user_id:owner.current,pdf_id:pdfId,name:topicName.trim(),start_page:Number(start),end_page:Number(end)}).select().single();
       if(saveError)throw Error('Topic could not be saved. Check the AI setup and page range.');
       setTopics(p=>[...p,data]);setTopicId(data.id);setTopicForm(false);setTopicName('');
     }catch(e){setError(e.message);}
   }
-  return <section id="ai-herin-assistant" tabIndex={-1} className="card ai-study" aria-label="AI PalDo Assistant">
+  return <section id="ai-paldo-assistant" tabIndex={-1} className="card ai-study" aria-label="AI PalDo Assistant">
     <header className="ai-heading">
       <span className="ai-heading-icon" aria-hidden="true"><Sparkles size={24}/></span>
       <div><h2>AI PalDo Assistant</h2>
-      <p>Generate from this PDF only. Selected text is processed by Gemini. Review answers against the source.</p></div>
+      <p>Generate from this PDF only. In development, Gemini runs through PalDo's local server; your API key stays on this computer.</p></div>
     </header>
     <div className="ai-controls">
       <label className="field">Selected PDF<select className="select" value={meta.id} disabled={busy} onChange={e=>navigate(`/pdfs/${e.target.value}`)}>{app.pdfs.filter(p=>p.kind!=='note').map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>

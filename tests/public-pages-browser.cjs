@@ -9,7 +9,7 @@ const fs=require('node:fs');
  await page.route('https://*.supabase.co/**',route=>{requests++;return route.abort();});
  fs.mkdirSync('test-results/help',{recursive:true});
  for(const name of ['guide','privacy','terms']){
- await page.goto(`${process.env.HERIN_URL||'http://127.0.0.1:4173'}/#/${name}`);
+ await page.goto(`${process.env.PALDO_URL||'http://127.0.0.1:4173'}/#/${name}`);
  const heading={guide:'How to use PalDo',privacy:'Privacy policy',terms:'Terms of Use'}[name];
  await page.getByRole('heading',{name:heading,exact:true}).waitFor();
  if(name==='terms')await page.getByRole('heading',{name:'Acceptable use',exact:true}).waitFor();
@@ -18,7 +18,7 @@ const fs=require('node:fs');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.screenshot({path:`test-results/help/${name}-${width}-${mode}.png`,fullPage:true});
  }
- if(name==='privacy')assert.equal(await page.locator('a[href="mailto:johnbenedictbucao2@gmail.com"]').count(),2);
+ if(name==='privacy'){assert.equal(await page.locator('a[href*="mailto:"]').count(),0);assert.ok((await page.locator('body').innerText()).includes('No Vercel deployment is configured'));}
  }
  assert.equal(requests,0,'Public help should not load account data');assert.deepEqual(errors,[]);
  await page.getByRole('link',{name:'User guide',exact:true}).click();await page.getByRole('heading',{name:'How to use PalDo',exact:true}).waitFor();

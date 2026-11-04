@@ -96,8 +96,8 @@ export function createRepository(client,userId) {
       }
       previous=next;
     },
-    async upload(id,file) {const path=await pdfPath(userId,id);check(await client.storage.from('herin-pdfs').upload(path,file,{contentType:'application/pdf',upsert:true}));return path;},
-    async download(id,path) {return check(await client.storage.from('herin-pdfs').download(path||await pdfPath(userId,id)));},
-    async remove(id,path) {check(await client.storage.from('herin-pdfs').remove([path||await pdfPath(userId,id)]));},
+    async upload(id,file) {const path=await pdfPath(userId,id);check(await client.storage.from('paldo-pdfs').upload(path,file,{contentType:'application/pdf',upsert:true}));return path;},
+    async download(id,path) {return check(await client.storage.from('paldo-pdfs').download(path||await pdfPath(userId,id)));},
+    async remove(id,path) {check(await client.storage.from('paldo-pdfs').remove([path||await pdfPath(userId,id)]));},
   };
 }

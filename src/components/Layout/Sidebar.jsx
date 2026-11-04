@@ -1,4 +1,3 @@
-import SupportHerin from '../common/SupportHerin';
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {useApp} from '../../context/AppContext';
@@ -25,7 +24,7 @@ export default function Sidebar({ open, onNavigate }) {
     <>
       <nav id="main-navigation" className={`sidebar ${open ? 'open' : ''}`} aria-label="Main navigation">
         <div className="sidebar-brand">
-          <img className="brand-logo" src={`${import.meta.env.BASE_URL}herin-logo.svg`} width="36" height="36" alt="" />
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}paldo-logo.svg`} width="36" height="36" alt="" />
           <div><span className="name">PalDo</span><span className="brand-caption">Your learning space</span></div>
           <button className="btn btn-ghost btn-icon sidebar-close" aria-label="Close navigation menu" onClick={onNavigate}><X size={20}/></button>
         </div>
@@ -45,7 +44,7 @@ export default function Sidebar({ open, onNavigate }) {
             </NavLink>
           </React.Fragment>)}
         </div>
-        <div className="sidebar-foot"><SupportHerin/>Your private study workspace.<div className="help-links"><a href="#/guide" target="_blank" rel="noopener noreferrer">User guide</a><a href="#/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a><a href="#/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a></div></div>
+        <div className="sidebar-foot">Your private study workspace.<div className="help-links"><a href="#/guide" target="_blank" rel="noopener noreferrer">User guide</a><a href="#/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a><a href="#/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a></div></div>
       </nav>
     </>
   );

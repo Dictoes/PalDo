@@ -45,7 +45,7 @@ export async function enableBackgroundPush(userId){
 export async function restoreBackgroundPush(userId){
   const current=++revision;
   active=false;
-  if(!backgroundPushSupported())return false;
+  if(!supabase||!userId||!backgroundPushSupported())return false;
   const reg=await navigator.serviceWorker.getRegistration();if(!reg?.active)return false;
   const sub=await reg.pushManager.getSubscription();if(!sub)return false;
   const {data,error}=await supabase.from('push_subscriptions').select('id,timezone').eq('user_id',userId).eq('endpoint',sub.endpoint).maybeSingle();

@@ -2,7 +2,7 @@ import { createRepository } from './cloudRepository';
 import { mergeWorkspace } from './mergeWorkspace';
 
 let active = null;
-let status = {state:'loading',message:'Connecting to Supabase…'};
+let status = {state:'local',message:'Saved on this device only'};
 const listeners = new Set();
 export const getSyncStatus = () => status;
 export const subscribeSync = fn => { listeners.add(fn); return ()=>listeners.delete(fn); };
@@ -10,7 +10,7 @@ function report(state,message) {status={state,message};listeners.forEach(fn=>fn(
 export const cloudActive = () => !!active;
 export const cloudUser = () => active?.userId;
 export const cloudRead = (key,fallback) => active?.model[key] ?? fallback;
-const cacheKey = id => `herin:cloud:${id}`;
+const cacheKey = id => `paldo:cloud:${id}`;
 function persist(ctx) {localStorage.setItem(cacheKey(ctx.userId),JSON.stringify({model:ctx.model,base:ctx.pending?ctx.base:undefined,pending:ctx.pending}));}
 export function cloudWrite(key,value) {
   const ctx=active; if(!ctx) return false;
@@ -51,7 +51,7 @@ export async function flushCloud() {
       let snapshot=ctx.model;
       try {
         if(navigator.onLine===false) throw new Error('Offline. Reconnect to save to Supabase.');
-        if(!ctx.loaded) {const remote=await ctx.repository.load();ctx.model=mergeWorkspace(ctx.base,ctx.model,remote);ctx.base=remote;ctx.loaded=true;snapshot=ctx.model;window.dispatchEvent(new Event('herin-cloud-refresh'));}
+        if(!ctx.loaded) {const remote=await ctx.repository.load();ctx.model=mergeWorkspace(ctx.base,ctx.model,remote);ctx.base=remote;ctx.loaded=true;snapshot=ctx.model;window.dispatchEvent(new Event('paldo-cloud-refresh'));}
         await ctx.repository.save(snapshot);
         if(active!==ctx)return;
         ctx.base=snapshot;ctx.pending=ctx.model!==snapshot;persist(ctx);
@@ -61,7 +61,7 @@ export async function flushCloud() {
   })();
   try {await ctx.flight;} finally {ctx.flight=null;}
 }
-export function closeCloud() {if(active)clearTimeout(active.timer);active=null;}
+export function closeCloud() {if(active)clearTimeout(active.timer);active=null;report('local','Saved on this device only');}
 // Incorporate server-generated rows without discarding edits made while loading.
 export async function refreshCloud() {
   await flushCloud();
@@ -71,7 +71,7 @@ export async function refreshCloud() {
     const remote=await ctx.repository.load();
     if(active!==ctx)return;
     ctx.model=mergeWorkspace(base,ctx.model,remote);ctx.base=remote;
-    persist(ctx);window.dispatchEvent(new Event('herin-cloud-refresh'));
+    persist(ctx);window.dispatchEvent(new Event('paldo-cloud-refresh'));
   })();
   try {await ctx.flight;} finally {ctx.flight=null;}
   if(active===ctx)await flushCloud();
