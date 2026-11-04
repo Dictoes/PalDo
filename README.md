@@ -1,19 +1,19 @@
 # PalDo
 
-A standalone React/Vite student workspace with local PDFs, notes, highlights, study generation, classes, assignments, reminders, and saved themes. It does not use Herin's backend or deployment. Local-only mode is the default; cloud accounts and sharing require a separately configured PalDo Supabase project.
+A standalone React/Vite student workspace with local PDFs, notes, highlights, study generation, classes, assignments, reminders, and saved themes. Local-only mode is the default. Herin's backend is used only if you explicitly enable its sign-in-protected AI Q&A feature; PalDo workspace data is not synced to Herin.
 
 ## Run
 
-Use Node.js 20.19+ or a newer supported LTS version. Copy `.env.example` to `.env.local`, then add your Gemini API key to `PALDO_GEMINI_API_KEY`. Keep the key server-side: do not prefix it with `VITE_` and never commit `.env.local`.
+Use Node.js 20.19+ or a newer supported LTS version. Copy `.env.example` to `.env.local`. To generate flashcards, quizzes, or summaries, add your own Gemini API key to `PALDO_GEMINI_API_KEY`. Keep it server-side: do not prefix it with `VITE_` and never commit `.env.local`. For the optional Herin Q&A feature, configure `VITE_HERIN_SUPABASE_URL` and `VITE_HERIN_SUPABASE_ANON_KEY` as described in [AI_SETUP.md](AI_SETUP.md).
 
 ```sh
 npm ci
 npm run dev
 ```
 
-The app and its AI endpoint run on localhost. During development, the Vite server sends selected PDF text to Google's Gemini API; the API key remains on the local server. A Gemini API key and internet access are required for AI generation. App data otherwise stays in this browser on this computer.
+The app and PalDo's generation endpoint run on localhost. Generation sends selected PDF text to Google's Gemini API using the server-only local key. Herin Q&A is a separate opt-in feature that requires an existing Herin account and sends your question, recent chat, and up to 20,000 characters from the beginning of the PDF or selected topic through Herin's authenticated endpoint to Gemini. Neither feature works offline. App data otherwise stays in this browser on this computer.
 
-Supabase is optional. To enable account sync, use your own PalDo Supabase project and the `VITE_PALDO_SUPABASE_URL` and `VITE_PALDO_SUPABASE_ANON_KEY` settings described in [SUPABASE.md](SUPABASE.md). Do not use Herin project credentials.
+PalDo Supabase is optional. To enable PalDo account sync, use your own PalDo project and the `VITE_PALDO_SUPABASE_URL` and `VITE_PALDO_SUPABASE_ANON_KEY` settings described in [SUPABASE.md](SUPABASE.md). Herin Q&A uses its own separate, explicitly named configuration and never enables Herin storage for PalDo workspace data.
 
 For the offline-capable production website:
 

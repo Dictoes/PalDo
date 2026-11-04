@@ -10,4 +10,4 @@ To enable cloud accounts, PDF sharing, or cross-device sync:
 4. Deploy the required Edge Functions to that PalDo project and configure each function's server secrets there. For push notifications, set `PUSH_SUBJECT` to your own `mailto:` contact or HTTPS domain, along with `PUSH_PUBLIC_KEY` and `PUSH_PRIVATE_KEY`. Never put service-role keys, Gemini keys, database passwords, or push secrets in a `VITE_` variable.
 5. Configure authentication redirects for your own localhost and, only when ready, your PalDo hosting domain.
 
-No Supabase project is linked or deployed by this repository yet. The local AI assistant uses its development server endpoint, so `npm run dev` does not need a deployed Edge Function. See [AI_SETUP.md](AI_SETUP.md) for local Gemini configuration.
+No PalDo Supabase project is linked or deployed by this repository yet. PalDo's local generation endpoint uses its development server; optional Herin Q&A calls Herin's existing Edge Function only after explicit configuration and sign-in. See [AI_SETUP.md](AI_SETUP.md) for both AI options.
