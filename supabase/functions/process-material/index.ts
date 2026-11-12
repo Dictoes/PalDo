@@ -41,7 +41,6 @@ Deno.serve(async (request) => {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const document = await pdfjs.getDocument({
       data: bytes,
-      disableWorker: true,
       isEvalSupported: false,
       useSystemFonts: true,
     }).promise;
