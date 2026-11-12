@@ -210,6 +210,12 @@ export async function updateProfileName(fullName) {
   return data.user
 }
 
+export async function deleteAccount() {
+  const result = await invokeFunction('delete-account', {})
+  if (result?.deleted !== true) throw new Error('Could not confirm account deletion. Please try again.')
+  return result
+}
+
 export async function sendPasswordReset(email) {
   const { error } = await requireSupabase().auth.resetPasswordForEmail(email, {
     redirectTo: window.location.origin,

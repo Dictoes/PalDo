@@ -43,6 +43,7 @@ import TermsOfUseScreen, { TERMS_OF_USE_VERSION } from './components/TermsOfUseS
 import {
   actOnRecommendation as updateRecommendationStatus,
   deleteQuiz as removeQuiz,
+  deleteAccount as removeAccount,
   deleteMaterial as removeMaterial,
   getMaterialStudyContent,
   generateStudyPack,
@@ -259,6 +260,18 @@ function App() {
     }
   }
 
+  const deleteAccount = async () => {
+    const result = await removeAccount()
+    const { error: signOutError } = await requireSupabase().auth.signOut({ scope: 'local' })
+    setSession(null)
+    setError(signOutError
+      ? 'Your account was deleted, but this browser could not clear the saved sign-in session. Refresh the page before signing in again.'
+      : '')
+    setNotice(result.storageCleanupWarning
+      ? 'Your account was permanently deleted, but some uploaded files could not be removed. Please contact support.'
+      : 'Your account and associated learning data were permanently deleted.')
+  }
+
   const dashboardStats = useMemo(() => [
     { label: 'Materials', value: materials.length, detail: 'Uploaded PDFs', icon: FileText },
     { label: 'Quizzes', value: overview.totalAttempts, detail: 'Completed attempts', icon: Trophy },
@@ -300,6 +313,7 @@ function App() {
         setTheme={setTheme}
         user={user}
         logout={logout}
+        deleteAccount={deleteAccount}
         materials={materials}
         overview={overview}
         recommendations={recommendations}
@@ -571,7 +585,7 @@ function PasswordRecoveryScreen({ onComplete }) {
   )
 }
 
-function AppShell({ theme, setTheme, user, logout, materials, overview, recommendations, dashboardStats, refreshMaterials, refreshOverview, refreshRecommendations, error, clearError }) {
+function AppShell({ theme, setTheme, user, logout, deleteAccount, materials, overview, recommendations, dashboardStats, refreshMaterials, refreshOverview, refreshRecommendations, error, clearError }) {
   const location = useLocation()
   const sectionEyebrows = {
     '/': 'YOUR LEARNING SPACE',
@@ -665,7 +679,7 @@ function AppShell({ theme, setTheme, user, logout, materials, overview, recommen
               <Route path="/progress" element={<ProgressPage overview={overview} onRefresh={refreshOverview} />} />
               <Route path="/recommendations" element={<RecommendationsPage recommendations={recommendations} onRefresh={refreshRecommendations} />} />
               <Route path="/review" element={<ReviewPage />} />
-              <Route path="/profile" element={<ProfilePage user={user} overview={overview} />} />
+              <Route path="/profile" element={<ProfilePage user={user} overview={overview} onDeleteAccount={deleteAccount} />} />
             </Routes>
           </div>
         </main>
@@ -2207,11 +2221,13 @@ function ReviewPage() {
   )
 }
 
-function ProfilePage({ user, overview }) {
+function ProfilePage({ user, overview, onDeleteAccount }) {
   const [fullName, setFullName] = useState(user.fullName)
   const [savedFullName, setSavedFullName] = useState(user.fullName)
   const [preferredDifficulty, setPreferredDifficulty] = useState(() => getPreferredDifficulty(user.id))
   const [savingProfile, setSavingProfile] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
+  const [deleteAccountError, setDeleteAccountError] = useState('')
   const [sendingReset, setSendingReset] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -2260,6 +2276,23 @@ function ProfilePage({ user, overview }) {
       setSecurityError(resetError.message || 'Could not send the password reset email.')
     } finally {
       setSendingReset(false)
+    }
+  }
+
+  const handleDeleteAccount = async () => {
+    const confirmed = window.confirm(
+      'Permanently delete your PalDo account? This also deletes your uploaded PDFs, study materials, quizzes, progress, and other associated data. This cannot be undone.',
+    )
+    if (!confirmed) return
+
+    setDeletingAccount(true)
+    setDeleteAccountError('')
+    try {
+      await onDeleteAccount()
+    } catch (deleteError) {
+      setDeleteAccountError(deleteError.message || 'Could not delete your account.')
+    } finally {
+      setDeletingAccount(false)
     }
   }
 
@@ -2328,6 +2361,17 @@ function ProfilePage({ user, overview }) {
             </button>
             {securityMessage && <p role="status" className="settings-feedback settings-feedback-success">{securityMessage}</p>}
             {securityError && <p role="alert" className="settings-feedback settings-feedback-error">{securityError}</p>}
+          </section>
+
+          <section className="settings-card settings-danger-card">
+            <div>
+              <h3>Delete account</h3>
+              <p>Permanently remove your account and all associated learning data. This action cannot be undone.</p>
+            </div>
+            <button type="button" onClick={handleDeleteAccount} disabled={deletingAccount} className="settings-danger-button">
+              <Trash2 size={15} /> {deletingAccount ? 'Deleting account…' : 'Delete account'}
+            </button>
+            {deleteAccountError && <p role="alert" className="settings-feedback settings-feedback-error">{deleteAccountError}</p>}
           </section>
         </div>
 
