@@ -1,17 +1,20 @@
-[auth]
-# Verification emails must return to the public site, including on phones.
-site_url = "http://localhost:5173/"
-additional_redirect_urls = ["http://localhost:5173/"]
+[functions.process-material]
+verify_jwt = true
 
-[functions.generate-study-content]
-# Authentication is explicitly verified with auth.getUser in the handler.
-# Supports both legacy JWT and new asymmetric signing keys.
-verify_jwt = false
+[functions.generate-study-pack]
+verify_jwt = true
 
-[functions.push-notifications]
-# User actions verify auth.getUser; the scheduler uses a separate server secret.
-verify_jwt = false
+[functions.paldo-assistant]
+verify_jwt = true
 
-[functions.shared-pdf]
-# Upload/remove actions verify auth.getUser; public check/download actions validate the share ID.
-verify_jwt = false
+[functions.start-quiz]
+verify_jwt = true
+
+[functions.submit-quiz]
+verify_jwt = true
+
+[functions.recommendation-action]
+verify_jwt = true
+
+[functions.review-incorrect-answers]
+verify_jwt = true
