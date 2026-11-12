@@ -13,6 +13,13 @@
   color: #23316b;
   filter: drop-shadow(0 5px 10px rgb(15 23 42 / 20%));
   transition: filter 180ms ease, transform 180ms ease;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.paldo-assistant-launcher:active {
+  cursor: grabbing;
 }
 
 .paldo-assistant-launcher[hidden] {
@@ -84,6 +91,186 @@
   background:
     radial-gradient(circle at 8% 0%, rgb(91 121 227 / 15%), transparent 58%),
     #fff;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.paldo-chat-header:active {
+  cursor: grabbing;
+}
+
+.paldo-chat-header button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.paldo-chat-document {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.1rem 0.55rem;
+  border-bottom: 1px solid #e8ebf2;
+  padding: 0.55rem 1rem 0.6rem;
+  color: #64708a;
+}
+
+.paldo-chat-document > svg {
+  grid-row: span 2;
+  color: #6576b4;
+}
+
+.paldo-chat-document-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.paldo-chat-document-trigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border: 0;
+  padding: 0.15rem 0;
+  background: transparent;
+  color: #27345f;
+  text-align: left;
+}
+
+.paldo-chat-document-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.paldo-chat-document-name {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paldo-chat-document-trigger > svg {
+  flex: 0 0 auto;
+  transition: transform 160ms ease;
+}
+
+.paldo-chat-document-trigger[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+.paldo-chat-document-menu {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: -1.65rem;
+  z-index: 5;
+  width: min(340px, calc(100vw - 3rem));
+  max-height: min(300px, 44dvh);
+  overflow-y: auto;
+  border: 1px solid #e0e6f0;
+  border-radius: 0.9rem;
+  padding: 0.4rem;
+  background: #fff;
+  box-shadow: 0 14px 36px rgb(15 23 42 / 20%);
+  animation: paldo-document-menu-in 140ms ease-out both;
+}
+
+@keyframes paldo-document-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.paldo-chat-document-menu-label {
+  margin: 0;
+  padding: 0.45rem 0.65rem 0.35rem;
+  color: #8a94a8;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.paldo-chat-document-option {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.6rem;
+  border: 0;
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.6rem;
+  background: transparent;
+  color: #29344e;
+  text-align: left;
+  transition: background-color 140ms ease;
+}
+
+.paldo-chat-document-option:hover,
+.paldo-chat-document-option[aria-pressed='true'] {
+  background: #f1f4fb;
+}
+
+.paldo-chat-document-option-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.55rem;
+  background: #eaf0ff;
+  color: #465b9b;
+}
+
+.paldo-chat-document-option-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.12rem;
+}
+
+.paldo-chat-document-option-copy strong {
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paldo-chat-document-option-copy small {
+  color: #8490a5;
+  font-size: 0.65rem;
+}
+
+.paldo-chat-document-option-check {
+  flex: 0 0 auto;
+  color: #43589b;
+}
+
+.paldo-chat-document-empty {
+  margin: 0;
+  padding: 0.6rem;
+  color: #8490a5;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.paldo-chat-document-hint {
+  display: block;
+  overflow: hidden;
+  color: #8490a5;
+  font-size: 0.66rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .paldo-chat-mascot {
@@ -91,6 +278,16 @@
   height: 52px;
   flex: 0 0 auto;
   object-fit: contain;
+}
+
+.paldo-chat-mascot-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .paldo-chat-heading {
@@ -356,6 +553,53 @@ body[data-theme='dark'] .paldo-chat-header {
   background:
     radial-gradient(circle at 8% 0%, rgb(91 121 227 / 22%), transparent 58%),
     #111a2b;
+}
+
+body[data-theme='dark'] .paldo-chat-document {
+  border-color: #2a3549;
+  color: #a6b0c1;
+}
+
+body[data-theme='dark'] .paldo-chat-document > svg {
+  color: #9eafea;
+}
+
+body[data-theme='dark'] .paldo-chat-document-trigger {
+  color: #e5eaf4;
+}
+
+body[data-theme='dark'] .paldo-chat-document-menu {
+  border-color: #344156;
+  background: #111a2b;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 45%);
+}
+
+body[data-theme='dark'] .paldo-chat-document-menu-label,
+body[data-theme='dark'] .paldo-chat-document-option-copy small,
+body[data-theme='dark'] .paldo-chat-document-empty {
+  color: #8793a7;
+}
+
+body[data-theme='dark'] .paldo-chat-document-option {
+  color: #e5eaf4;
+}
+
+body[data-theme='dark'] .paldo-chat-document-option:hover,
+body[data-theme='dark'] .paldo-chat-document-option[aria-pressed='true'] {
+  background: #202c45;
+}
+
+body[data-theme='dark'] .paldo-chat-document-option-icon {
+  background: #263453;
+  color: #e5eaf4;
+}
+
+body[data-theme='dark'] .paldo-chat-document-option-check {
+  color: #aebeff;
+}
+
+body[data-theme='dark'] .paldo-chat-document-hint {
+  color: #8793a7;
 }
 
 body[data-theme='dark'] .paldo-chat-heading h2 {
