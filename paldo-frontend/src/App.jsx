@@ -16,10 +16,12 @@ import {
   LogOut,
   Moon,
   NotebookPen,
+  Pencil,
   Save,
   Sparkles,
   Sun,
   Target,
+  Trash2,
   TrendingUp,
   Trophy,
   Upload,
@@ -37,8 +39,13 @@ import {
 } from 'recharts'
 import { isSupabaseConfigured, requireSupabase } from './lib/supabase'
 import PalDoAssistant from './components/PalDoAssistant'
+import TermsOfUseScreen, { TERMS_OF_USE_VERSION } from './components/TermsOfUseScreen'
 import {
   actOnRecommendation as updateRecommendationStatus,
+  deleteQuiz as removeQuiz,
+  deleteAccount as removeAccount,
+  deleteMaterial as removeMaterial,
+  getMaterialStudyContent,
   generateStudyPack,
   getMaterialPdfUrl,
   getProgressOverview,
@@ -50,10 +57,12 @@ import {
   submitQuiz,
   sendPasswordReset,
   updateAccountPassword,
+  updateMaterialTitle,
   updateProfileName,
   uploadMaterial,
 } from './services/paldo'
 import './App.css'
+import './GeometricTheme.css'
 
 const emptyAuthState = { fullName: '', email: '', password: '' }
 const QUIZ_DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD']
@@ -178,8 +187,13 @@ function App() {
     setNotice('')
   }
 
-  const handleSubmit = async (event, mode) => {
+  const handleSubmit = async (event, mode, termsAccepted = false) => {
     event.preventDefault()
+    if (mode === 'register' && !termsAccepted) {
+      setError('Accept the Terms of Use before creating an account.')
+      return
+    }
+
     setIsSubmitting(true)
     setError('')
     setNotice('')
@@ -192,7 +206,17 @@ function App() {
       const client = requireSupabase()
       const { data, error: authError } = mode === 'login'
         ? await client.auth.signInWithPassword(payload)
-        : await client.auth.signUp({ email: payload.email, password: payload.password, options: { data: { full_name: payload.full_name } } })
+        : await client.auth.signUp({
+          email: payload.email,
+          password: payload.password,
+          options: {
+            data: {
+              full_name: payload.full_name,
+              paldo_terms_accepted: true,
+              paldo_terms_version: TERMS_OF_USE_VERSION,
+            },
+          },
+        })
       if (authError) throw authError
 
       if (data.session) {
@@ -236,6 +260,18 @@ function App() {
     }
   }
 
+  const deleteAccount = async () => {
+    const result = await removeAccount()
+    const { error: signOutError } = await requireSupabase().auth.signOut({ scope: 'local' })
+    setSession(null)
+    setError(signOutError
+      ? 'Your account was deleted, but this browser could not clear the saved sign-in session. Refresh the page before signing in again.'
+      : '')
+    setNotice(result.storageCleanupWarning
+      ? 'Your account was permanently deleted, but some uploaded files could not be removed. Please contact support.'
+      : 'Your account and associated learning data were permanently deleted.')
+  }
+
   const dashboardStats = useMemo(() => [
     { label: 'Materials', value: materials.length, detail: 'Uploaded PDFs', icon: FileText },
     { label: 'Quizzes', value: overview.totalAttempts, detail: 'Completed attempts', icon: Trophy },
@@ -277,6 +313,7 @@ function App() {
         setTheme={setTheme}
         user={user}
         logout={logout}
+        deleteAccount={deleteAccount}
         materials={materials}
         overview={overview}
         recommendations={recommendations}
@@ -374,6 +411,20 @@ function WorkspaceSkeleton() {
 
 function AuthScreen({ onSubmit, authForm = emptyAuthState, onChange = () => {}, isSubmitting, error, notice, onForgotPassword, configError }) {
   const [mode, setMode] = useState('login')
+  const [termsAccepted, setTermsAccepted] = useState(false)
+  const [showTermsScreen, setShowTermsScreen] = useState(false)
+
+  if (showTermsScreen) {
+    return (
+      <TermsOfUseScreen
+        onBack={() => setShowTermsScreen(false)}
+        onAccept={mode === 'register' ? () => {
+          setTermsAccepted(true)
+          setShowTermsScreen(false)
+        } : undefined}
+      />
+    )
+  }
 
   return (
     <div className="auth-page min-h-screen text-slate-900" id="home">
@@ -412,19 +463,43 @@ function AuthScreen({ onSubmit, authForm = emptyAuthState, onChange = () => {}, 
         </section>
 
         <section className="auth-card">
+          <div className="auth-geometric-mark" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
           <div className="mb-6">
             <p className="text-sm font-semibold text-violet-700">{mode === 'login' ? 'Welcome back' : 'Start your study journey'}</p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{mode === 'login' ? 'Sign in to PalDo' : 'Create your account'}</h2>
             <p className="mt-1 text-sm text-slate-500">{mode === 'login' ? 'Pick up where you left off.' : 'Your personal learning workspace is a few details away.'}</p>
           </div>
 
-          <form onSubmit={(event) => onSubmit ? onSubmit(event, mode) : event.preventDefault()} className="space-y-4">
+          <form onSubmit={(event) => onSubmit ? onSubmit(event, mode, termsAccepted) : event.preventDefault()} className="space-y-4">
             {configError && <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{configError}</p>}
             {mode === 'register' && (
               <InputField label="Full name" name="fullName" value={authForm.fullName} onChange={onChange} placeholder="Alex Morgan" autoComplete="name" required />
             )}
             <InputField label="Email" name="email" type="email" value={authForm.email} onChange={onChange} placeholder="you@example.com" autoComplete="email" required />
             <InputField label="Password" name="password" type="password" value={authForm.password} onChange={onChange} placeholder="Enter your password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
+            {mode === 'register' && (
+              <div className="auth-terms-consent">
+                <input
+                  id="auth-terms-accepted"
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(event) => setTermsAccepted(event.target.checked)}
+                  required
+                />
+                <label htmlFor="auth-terms-accepted">I agree to PalDo’s</label>
+                <button
+                  type="button"
+                  className="auth-terms-link"
+                  onClick={() => setShowTermsScreen(true)}
+                >
+                  Read Terms of Use
+                </button>
+              </div>
+            )}
             {mode === 'login' && onForgotPassword && (
               <div className="flex justify-end">
                 <button type="button" onClick={onForgotPassword} disabled={isSubmitting} className="text-sm font-semibold text-violet-700 hover:text-violet-900 disabled:opacity-60">
@@ -434,12 +509,21 @@ function AuthScreen({ onSubmit, authForm = emptyAuthState, onChange = () => {}, 
             )}
             {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>}
             {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</div>}
-            <button type="submit" disabled={isSubmitting || !onSubmit} className="auth-submit-button">
+            <button type="submit" disabled={isSubmitting || !onSubmit || (mode === 'register' && !termsAccepted)} className="auth-submit-button">
               {isSubmitting ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
               <ArrowRight size={16} />
             </button>
             <p className="pt-1 text-center text-xs leading-5 text-slate-500">By continuing, you agree to use PalDo respectfully and keep your account details secure.</p>
           </form>
+          {mode === 'login' && (
+            <button
+              type="button"
+              className="auth-terms-link auth-terms-login-link"
+              onClick={() => setShowTermsScreen(true)}
+            >
+              View Terms of Use
+            </button>
+          )}
         </section>
       </main>
     </div>
@@ -501,7 +585,7 @@ function PasswordRecoveryScreen({ onComplete }) {
   )
 }
 
-function AppShell({ theme, setTheme, user, logout, materials, overview, recommendations, dashboardStats, refreshMaterials, refreshOverview, refreshRecommendations, error, clearError }) {
+function AppShell({ theme, setTheme, user, logout, deleteAccount, materials, overview, recommendations, dashboardStats, refreshMaterials, refreshOverview, refreshRecommendations, error, clearError }) {
   const location = useLocation()
   const sectionEyebrows = {
     '/': 'YOUR LEARNING SPACE',
@@ -595,12 +679,12 @@ function AppShell({ theme, setTheme, user, logout, materials, overview, recommen
               <Route path="/progress" element={<ProgressPage overview={overview} onRefresh={refreshOverview} />} />
               <Route path="/recommendations" element={<RecommendationsPage recommendations={recommendations} onRefresh={refreshRecommendations} />} />
               <Route path="/review" element={<ReviewPage />} />
-              <Route path="/profile" element={<ProfilePage user={user} overview={overview} />} />
+              <Route path="/profile" element={<ProfilePage user={user} overview={overview} onDeleteAccount={deleteAccount} />} />
             </Routes>
           </div>
         </main>
       </div>
-      <PalDoAssistant fullName={user.fullName} />
+      <PalDoAssistant fullName={user.fullName} materials={materials} />
     </div>
   )
 }
@@ -617,7 +701,7 @@ function Dashboard({ user, dashboardStats, materials, overview, recommendations 
             <h2 className="mt-3 text-3xl font-bold">Welcome back, {user.fullName.split(' ')[0]}.</h2>
             <p className="mt-2 max-w-lg text-sky-50/90">Your learning momentum is strong. Use your latest material to sharpen important concepts and keep the study cycle moving.</p>
           </div>
-          <div className="rounded-2xl bg-white/10 p-3 backdrop-blur">
+          <div className="student-hero-focus rounded-2xl bg-white/10 p-3 backdrop-blur">
             <div className="text-sm text-sky-100">Current focus</div>
             <div className="mt-2 flex items-center gap-2 font-semibold">
               <BookOpen size={18} /> Active learning plan
@@ -771,6 +855,10 @@ function Dashboard({ user, dashboardStats, materials, overview, recommendations 
 function MaterialsPage({ materials, onRefresh }) {
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [editingMaterialId, setEditingMaterialId] = useState('')
+  const [titleDraft, setTitleDraft] = useState('')
+  const [savingMaterialId, setSavingMaterialId] = useState('')
+  const [deletingMaterialId, setDeletingMaterialId] = useState('')
 
   const handleUpload = async (event) => {
     const file = event.target.files?.[0]
@@ -795,7 +883,52 @@ function MaterialsPage({ materials, onRefresh }) {
   }
 
   const readyMaterials = materials.filter((material) => material.status === 'processed').length
-  const processingMaterials = materials.filter((material) => ['uploaded', 'processing'].includes(material.status)).length
+  const processingMaterials = materials.filter((material) => ['uploaded', 'extracting'].includes(material.status)).length
+
+  const startRenaming = (material) => {
+    setError('')
+    setEditingMaterialId(material.id)
+    setTitleDraft(material.title)
+  }
+
+  const handleRename = async (event, material) => {
+    event.preventDefault()
+    const nextTitle = titleDraft.trim()
+    if (!nextTitle || nextTitle.length > 200) {
+      setError('Enter a title between 1 and 200 characters.')
+      return
+    }
+
+    setSavingMaterialId(material.id)
+    setError('')
+    try {
+      await updateMaterialTitle(material.id, nextTitle)
+      setEditingMaterialId('')
+      await onRefresh()
+    } catch (renameError) {
+      setError(renameError.message || 'Could not rename this material.')
+    } finally {
+      setSavingMaterialId('')
+    }
+  }
+
+  const handleDelete = async (material) => {
+    const confirmed = window.confirm(
+      `Delete "${material.title}"? Its saved summaries, flashcards, quizzes, and quiz attempts will also be permanently deleted.`,
+    )
+    if (!confirmed) return
+
+    setDeletingMaterialId(material.id)
+    setError('')
+    try {
+      await removeMaterial(material)
+    } catch (deleteError) {
+      setError(deleteError.message || 'Could not delete this material.')
+    } finally {
+      setDeletingMaterialId('')
+      await onRefresh()
+    }
+  }
 
   return (
     <div className="materials-page space-y-6">
@@ -815,6 +948,7 @@ function MaterialsPage({ materials, onRefresh }) {
           <div><strong>{processingMaterials}</strong><span>processing</span></div>
         </div>
       </section>
+      {error && <p role="alert" className="materials-page-error">{error}</p>}
 
       <section className="materials-upload-panel">
         <div className="materials-upload-copy">
@@ -829,7 +963,6 @@ function MaterialsPage({ materials, onRefresh }) {
           {uploading ? <span className="materials-upload-spinner" aria-hidden="true" /> : <Upload size={16} />}
           <span>{uploading ? 'Uploading PDF…' : 'Choose PDF'}</span>
         </label>
-        {error && <p role="alert" className="materials-upload-error">{error}</p>}
       </section>
 
       {materials.length ? (
@@ -841,13 +974,38 @@ function MaterialsPage({ materials, onRefresh }) {
             {materials.map((material) => {
               const isReady = material.status === 'processed'
               const isFailed = material.status === 'failed'
-              const statusLabel = isReady ? 'Ready' : isFailed ? 'Needs attention' : material.status || 'Processing'
+              const isProcessing = ['uploaded', 'extracting'].includes(material.status)
+              const statusLabel = isReady ? 'Ready' : isFailed ? 'Needs attention' : isProcessing ? 'Processing' : material.status || 'Processing'
+              const isBusy = Boolean(savingMaterialId || deletingMaterialId)
               return (
                 <article key={material.id} className="material-row">
                   <span className="material-row-icon"><FileText size={19} /></span>
                   <div className="material-row-details">
-                    <h4 title={material.title}>{material.title}</h4>
-                    <p title={material.fileName}>{material.fileName}</p>
+                    {editingMaterialId === material.id ? (
+                      <form className="material-rename-form" onSubmit={(event) => handleRename(event, material)}>
+                        <label className="sr-only" htmlFor={`material-title-${material.id}`}>Material title</label>
+                        <input
+                          id={`material-title-${material.id}`}
+                          value={titleDraft}
+                          onChange={(event) => setTitleDraft(event.target.value)}
+                          maxLength={200}
+                          required
+                          autoFocus
+                          disabled={isBusy}
+                        />
+                        <div className="material-rename-actions">
+                          <button type="submit" disabled={isBusy}>
+                            {savingMaterialId === material.id ? 'Saving…' : 'Save'}
+                          </button>
+                          <button type="button" onClick={() => setEditingMaterialId('')} disabled={isBusy}>Cancel</button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <h4 title={material.title}>{material.title}</h4>
+                        <p title={material.fileName}>{material.fileName}</p>
+                      </>
+                    )}
                   </div>
                   <div className="material-row-meta">
                     <span className={`material-status ${isReady ? 'is-ready' : isFailed ? 'is-failed' : 'is-pending'}`}>
@@ -856,9 +1014,30 @@ function MaterialsPage({ materials, onRefresh }) {
                     </span>
                     <span>{isReady ? `${material.pages || 0} pages` : 'Added'} · {formatDate(material.createdAt)}</span>
                   </div>
-                  <Link to={`/materials/${material.id}`} className="material-open-link">
-                    Open PDF <ExternalLink size={14} />
-                  </Link>
+                  <div className="material-row-actions">
+                    <Link to={`/materials/${material.id}`} className="material-open-link">
+                      Open PDF <ExternalLink size={14} />
+                    </Link>
+                    <button
+                      type="button"
+                      className="material-action-button"
+                      onClick={() => startRenaming(material)}
+                      disabled={isBusy || Boolean(editingMaterialId)}
+                      aria-label={`Rename ${material.title}`}
+                    >
+                      <Pencil size={14} /> Rename
+                    </button>
+                    <button
+                      type="button"
+                      className="material-action-button is-destructive"
+                      onClick={() => handleDelete(material)}
+                      disabled={isBusy || Boolean(editingMaterialId)}
+                      aria-label={`Delete ${material.title}`}
+                    >
+                      <Trash2 size={14} />
+                      {deletingMaterialId === material.id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </div>
                 </article>
               )
             })}
@@ -878,6 +1057,13 @@ function MaterialsPage({ materials, onRefresh }) {
 function MaterialViewer() {
   const { materialId } = useParams()
   const [pdfState, setPdfState] = useState({ materialId: '', pdfUrl: '', downloadUrl: '', error: '', loading: true })
+  const [savedContent, setSavedContent] = useState({
+    materialId: '',
+    summaries: [],
+    flashcards: [],
+    error: '',
+    loading: true,
+  })
 
   useEffect(() => {
     let active = true
@@ -899,11 +1085,38 @@ function MaterialViewer() {
       active = false
     }
   }, [materialId])
+  useEffect(() => {
+    let active = true
+    getMaterialStudyContent(materialId)
+      .then(({ summaries, flashcards }) => {
+        if (active) setSavedContent({ materialId, summaries, flashcards, error: '', loading: false })
+      })
+      .catch((loadError) => {
+        if (active) {
+          setSavedContent({
+            materialId,
+            summaries: [],
+            flashcards: [],
+            error: loadError.message || 'Could not load saved study content.',
+            loading: false,
+          })
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [materialId])
   const currentPdfState = pdfState.materialId === materialId
   const pdfUrl = currentPdfState ? pdfState.pdfUrl : ''
   const downloadUrl = currentPdfState ? pdfState.downloadUrl : ''
   const error = currentPdfState ? pdfState.error : ''
   const loading = !currentPdfState || pdfState.loading
+  const currentSavedContent = savedContent.materialId === materialId ? savedContent : null
+  const savedContentLoading = !currentSavedContent || currentSavedContent.loading
+  const savedContentError = currentSavedContent?.error || ''
+  const summaries = currentSavedContent?.summaries || []
+  const flashcards = currentSavedContent?.flashcards || []
 
   return (
     <div className="space-y-5">
@@ -930,6 +1143,57 @@ function MaterialViewer() {
       ) : pdfUrl ? (
         <iframe title="Uploaded study PDF" src={pdfUrl} className="h-[72vh] min-h-[500px] w-full rounded-2xl border border-slate-200 bg-white dark:border-slate-800" />
       ) : null}
+      <section className="saved-study-content" aria-labelledby="saved-study-content-title">
+        <div className="saved-study-content-heading">
+          <div>
+            <h3 id="saved-study-content-title">Saved study content</h3>
+            <p>Your generated summaries and flashcards for this PDF.</p>
+          </div>
+          <Link to="/tools" className="saved-study-generate-link">Generate more</Link>
+        </div>
+        {savedContentError && <p role="alert" className="materials-page-error">{savedContentError}</p>}
+        {savedContentLoading ? (
+          <p className="saved-study-message">Loading saved study content…</p>
+        ) : savedContentError ? null : summaries.length || flashcards.length ? (
+          <div className="saved-study-content-list">
+            {summaries.map((summary) => (
+              <article key={summary.id} className="saved-study-item">
+                <div className="saved-study-item-heading">
+                  <h4>{summary.summary_title || 'Summary'}</h4>
+                  <time>{formatDate(summary.created_at)}</time>
+                </div>
+                <p className="saved-summary-text">{summary.summary_text}</p>
+                {Array.isArray(summary.key_points) && summary.key_points.length > 0 && (
+                  <ul className="saved-study-key-points">
+                    {summary.key_points.map((point, index) => <li key={`${summary.id}-point-${index}`}>{point}</li>)}
+                  </ul>
+                )}
+                {Array.isArray(summary.citations) && summary.citations.length > 0 && (
+                  <p className="saved-study-sources">Sources: {summary.citations.map((page) => `p. ${page}`).join(', ')}</p>
+                )}
+              </article>
+            ))}
+            {flashcards.map((flashcard) => (
+              <article key={flashcard.id} className="saved-study-item saved-study-flashcard">
+                <div className="saved-study-item-heading">
+                  <h4>Flashcard</h4>
+                  <span>{formatDate(flashcard.created_at)}</span>
+                </div>
+                <p><strong>Question</strong>{flashcard.front}</p>
+                <p><strong>Answer</strong>{flashcard.back}</p>
+                {flashcard.source_pages?.length > 0 && (
+                  <p className="saved-study-sources">Sources: {flashcard.source_pages.map((page) => `p. ${page}`).join(', ')}</p>
+                )}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="saved-study-message">
+            <p>No saved summaries or flashcards yet.</p>
+            <p>Use AI Study Tools to generate content from this PDF.</p>
+          </div>
+        )}
+      </section>
     </div>
   )
 }
@@ -1330,6 +1594,7 @@ function QuizPage({ onCompleted }) {
   const [loadingQuizzes, setLoadingQuizzes] = useState(true)
   const [starting, setStarting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [deletingQuiz, setDeletingQuiz] = useState(false)
   const location = useLocation()
 
   const startQuiz = useCallback(async (quizId, resetResult = true) => {
@@ -1413,6 +1678,37 @@ function QuizPage({ onCompleted }) {
     }
   }
 
+  const deleteSelectedQuiz = async () => {
+    const quiz = quizzes.find((item) => String(item.id) === selectedQuizId)
+    if (!quiz || starting || submitting || deletingQuiz) return
+
+    const questionCount = Number(quiz.question_count) || 0
+    const questionLabel = `${questionCount} saved ${questionCount === 1 ? 'question' : 'questions'}`
+    const confirmed = window.confirm(
+      `Delete "${quiz.title}" and its ${questionLabel}? This also permanently deletes this quiz's saved attempts and score history. Other quiz progress will be kept.`,
+    )
+    if (!confirmed) return
+
+    setDeletingQuiz(true)
+    setError('')
+    try {
+      await removeQuiz(quiz.id)
+      const remainingQuizzes = quizzes.filter((item) => String(item.id) !== selectedQuizId)
+      setQuizzes(remainingQuizzes)
+      setSelectedQuizId(remainingQuizzes.length ? String(remainingQuizzes[0].id) : '')
+      setQuestions([])
+      setAttemptId(null)
+      setCurrentQuestionIndex(0)
+      setSelectedAnswer('')
+      setSubmission([])
+      setResultSummary(null)
+    } catch (deleteError) {
+      setError(deleteError.message || 'Could not delete this quiz.')
+    } finally {
+      setDeletingQuiz(false)
+    }
+  }
+
   const question = questions[currentQuestionIndex]
   const usesOptions = question && ['multiple_choice', 'true_false'].includes(question.questionType || 'multiple_choice')
   const questionProgress = questions.length ? ((currentQuestionIndex + 1) / questions.length) * 100 : 0
@@ -1427,7 +1723,7 @@ function QuizPage({ onCompleted }) {
             <span>Assessment</span>
             <select
               value={selectedQuizId}
-              disabled={!quizzes.length || starting || submitting}
+              disabled={!quizzes.length || starting || submitting || deletingQuiz}
               onChange={async (event) => {
                 const nextQuizId = event.target.value
                 setSelectedQuizId(nextQuizId)
@@ -1439,9 +1735,22 @@ function QuizPage({ onCompleted }) {
               )) : <option value="">No quizzes available</option>}
             </select>
           </label>
-          <button type="button" onClick={() => selectedQuizId && startQuiz(selectedQuizId)} disabled={!selectedQuizId || starting || submitting} className="quiz-restart-button">
-            {starting ? 'Preparing…' : 'Restart quiz'}
-          </button>
+          <div className="quiz-toolbar-actions">
+            <button type="button" onClick={() => selectedQuizId && startQuiz(selectedQuizId)} disabled={!selectedQuizId || starting || submitting || deletingQuiz} className="quiz-restart-button">
+              {starting ? 'Preparing…' : 'Restart quiz'}
+            </button>
+            <button
+              type="button"
+              onClick={deleteSelectedQuiz}
+              disabled={!selectedQuizId || starting || submitting || deletingQuiz}
+              className="quiz-restart-button quiz-delete-button"
+              aria-label="Delete selected quiz and its questions"
+              title="Delete selected quiz and its questions"
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              {deletingQuiz ? 'Deleting…' : 'Delete quiz'}
+            </button>
+          </div>
         </div>
 
         {resultSummary ? (
@@ -1912,11 +2221,13 @@ function ReviewPage() {
   )
 }
 
-function ProfilePage({ user, overview }) {
+function ProfilePage({ user, overview, onDeleteAccount }) {
   const [fullName, setFullName] = useState(user.fullName)
   const [savedFullName, setSavedFullName] = useState(user.fullName)
   const [preferredDifficulty, setPreferredDifficulty] = useState(() => getPreferredDifficulty(user.id))
   const [savingProfile, setSavingProfile] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
+  const [deleteAccountError, setDeleteAccountError] = useState('')
   const [sendingReset, setSendingReset] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -1965,6 +2276,23 @@ function ProfilePage({ user, overview }) {
       setSecurityError(resetError.message || 'Could not send the password reset email.')
     } finally {
       setSendingReset(false)
+    }
+  }
+
+  const handleDeleteAccount = async () => {
+    const confirmed = window.confirm(
+      'Permanently delete your PalDo account? This also deletes your uploaded PDFs, study materials, quizzes, progress, and other associated data. This cannot be undone.',
+    )
+    if (!confirmed) return
+
+    setDeletingAccount(true)
+    setDeleteAccountError('')
+    try {
+      await onDeleteAccount()
+    } catch (deleteError) {
+      setDeleteAccountError(deleteError.message || 'Could not delete your account.')
+    } finally {
+      setDeletingAccount(false)
     }
   }
 
@@ -2033,6 +2361,17 @@ function ProfilePage({ user, overview }) {
             </button>
             {securityMessage && <p role="status" className="settings-feedback settings-feedback-success">{securityMessage}</p>}
             {securityError && <p role="alert" className="settings-feedback settings-feedback-error">{securityError}</p>}
+          </section>
+
+          <section className="settings-card settings-danger-card">
+            <div>
+              <h3>Delete account</h3>
+              <p>Permanently remove your account and all associated learning data. This action cannot be undone.</p>
+            </div>
+            <button type="button" onClick={handleDeleteAccount} disabled={deletingAccount} className="settings-danger-button">
+              <Trash2 size={15} /> {deletingAccount ? 'Deleting account…' : 'Delete account'}
+            </button>
+            {deleteAccountError && <p role="alert" className="settings-feedback settings-feedback-error">{deleteAccountError}</p>}
           </section>
         </div>
 
@@ -2103,7 +2442,7 @@ function ProfilePage({ user, overview }) {
 
 function SectionHeader({ title, description }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="app-section-header flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{title}</h2>
         <p className="text-sm text-slate-500">{description}</p>

@@ -65,6 +65,24 @@ export async function listMaterials() {
   }))
 }
 
+export async function updateMaterialTitle(materialId, title) {
+  const normalizedTitle = typeof title === 'string' ? title.trim() : ''
+  if (!normalizedTitle || normalizedTitle.length > 200) {
+    throw new Error('Enter a title between 1 and 200 characters.')
+  }
+
+  const { data, error } = await requireSupabase()
+    .from('materials')
+    .update({ title: normalizedTitle })
+    .eq('id', materialId)
+    .select('id,title')
+    .maybeSingle()
+
+  throwIfError(error)
+  if (!data) throw new Error('Material not found or you do not have permission to rename it.')
+  return data
+}
+
 export async function uploadMaterial(file) {
   if (!file || (!file.type && !file.name.toLowerCase().endsWith('.pdf')) || (file.type && file.type !== 'application/pdf')) {
     throw new Error('Choose a PDF file to upload.')
@@ -131,11 +149,41 @@ export async function uploadMaterial(file) {
 
 export async function deleteMaterial(material) {
   const client = requireSupabase()
-  const { error: storageError } = await client.storage.from(PDF_BUCKET).remove([material.storage_path])
-  throwIfError(storageError)
-
-  const { error: deleteError } = await client.from('materials').delete().eq('id', material.id)
+  const { data: deletedMaterial, error: deleteError } = await client
+    .from('materials')
+    .delete()
+    .eq('id', material.id)
+    .select('id')
+    .maybeSingle()
   throwIfError(deleteError)
+  if (!deletedMaterial) throw new Error('Material not found or you do not have permission to delete it.')
+
+  const { error: storageError } = await client.storage.from(PDF_BUCKET).remove([material.storage_path])
+  if (storageError) {
+    throw new Error(`The material and its saved study content were deleted, but the PDF file could not be removed from storage: ${storageError.message}`)
+  }
+}
+
+export async function getMaterialStudyContent(materialId) {
+  const client = requireSupabase()
+  const [summaryResult, flashcardResult] = await Promise.all([
+    client.from('ai_summaries')
+      .select('id,summary_title,summary_text,key_points,citations,created_at')
+      .eq('material_id', materialId)
+      .eq('status', 'completed')
+      .order('created_at', { ascending: false }),
+    client.from('flashcards')
+      .select('id,front,back,source_pages,difficulty,created_at')
+      .eq('material_id', materialId)
+      .order('created_at', { ascending: false }),
+  ])
+  throwIfError(summaryResult.error)
+  throwIfError(flashcardResult.error)
+
+  return {
+    summaries: summaryResult.data || [],
+    flashcards: flashcardResult.data || [],
+  }
 }
 
 export async function getMaterialPdfUrl(materialId, download = false) {
@@ -162,6 +210,12 @@ export async function updateProfileName(fullName) {
   return data.user
 }
 
+export async function deleteAccount() {
+  const result = await invokeFunction('delete-account', {})
+  if (result?.deleted !== true) throw new Error('Could not confirm account deletion. Please try again.')
+  return result
+}
+
 export async function sendPasswordReset(email) {
   const { error } = await requireSupabase().auth.resetPasswordForEmail(email, {
     redirectTo: window.location.origin,
@@ -178,8 +232,11 @@ export async function generateStudyPack(input) {
   return invokeFunction('generate-study-pack', input)
 }
 
-export async function askPalDo(messages) {
-  const result = await invokeFunction('paldo-assistant', { messages })
+export async function askPalDo(messages, materialId) {
+  const result = await invokeFunction('paldo-assistant', {
+    messages,
+    ...(materialId ? { materialId } : {}),
+  })
   if (typeof result?.reply !== 'string' || !result.reply.trim()) {
     throw new Error('PalDo could not provide a response. Please try again.')
   }
@@ -199,6 +256,10 @@ export async function listQuizzes() {
 
 export async function startQuiz(quizId) {
   return invokeFunction('start-quiz', { quizId })
+}
+
+export async function deleteQuiz(quizId) {
+  return invokeFunction('delete-quiz', { quizId })
 }
 
 export async function submitQuiz(attemptId, answers) {

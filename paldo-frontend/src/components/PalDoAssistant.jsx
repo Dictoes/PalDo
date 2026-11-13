@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw, Send, X } from 'lucide-react'
+import { Check, ChevronDown, FileText, MessageCircle, RotateCcw, Send, X } from 'lucide-react'
 import { askPalDo } from '../services/paldo'
 import PalDoMascot from './PalDoMascot'
 import './PalDoAssistant.css'
 
-const suggestedPrompts = [
+const generalSuggestedPrompts = [
   'Explain a topic simply',
   'Help me make a study plan',
   'Quiz me on something',
+]
+const pdfSuggestedPrompts = [
+  'Explain the key concepts in this PDF',
+  'Summarize this PDF simply',
+  'Quiz me on this PDF',
 ]
 
 function getRecentMessages(messages, latestMessage) {
@@ -70,17 +75,114 @@ function formatAssistantMessage(content) {
     })
 }
 
-export default function PalDoAssistant({ fullName }) {
+function keepPositionInViewport(position, width, height) {
+  return {
+    left: Math.max(8, Math.min(position.left, window.innerWidth - width - 8)),
+    top: Math.max(8, Math.min(position.top, window.innerHeight - height - 8)),
+  }
+}
+
+export default function PalDoAssistant({ fullName, materials = [] }) {
   const [isOpen, setIsOpen] = useState(false)
+  const [launcherPosition, setLauncherPosition] = useState(null)
+  const [panelPosition, setPanelPosition] = useState(null)
+  const [selectedMaterialId, setSelectedMaterialId] = useState('')
+  const [isDocumentPickerOpen, setIsDocumentPickerOpen] = useState(false)
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const loadingRef = useRef(false)
+  const dragRef = useRef(null)
+  const suppressLauncherClickUntilRef = useRef(0)
   const wasOpenRef = useRef(false)
   const launcherRef = useRef(null)
+  const panelRef = useRef(null)
+  const documentPickerRef = useRef(null)
+  const documentPickerTriggerRef = useRef(null)
   const inputRef = useRef(null)
   const endOfMessagesRef = useRef(null)
+  const processedMaterials = materials.filter((material) => material.status === 'processed')
+  const selectedMaterial = processedMaterials.find((material) => String(material.id) === selectedMaterialId)
+  const suggestedPrompts = selectedMaterial ? pdfSuggestedPrompts : generalSuggestedPrompts
+
+  function startDragging(event, elementRef, setPosition, ignoreButtons = false) {
+    if (event.button !== 0 || !elementRef.current) return
+    if (ignoreButtons && event.target instanceof Element && event.target.closest('button')) return
+
+    const bounds = elementRef.current.getBoundingClientRect()
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originLeft: bounds.left,
+      originTop: bounds.top,
+      width: bounds.width,
+      height: bounds.height,
+      setPosition,
+      isLauncher: !ignoreButtons,
+      moved: false,
+    }
+  }
+
+  useEffect(() => {
+    function handlePointerMove(event) {
+      const drag = dragRef.current
+      if (!drag || drag.pointerId !== event.pointerId) return
+
+      const deltaX = event.clientX - drag.startX
+      const deltaY = event.clientY - drag.startY
+      if (!drag.moved && Math.hypot(deltaX, deltaY) < 4) return
+
+      drag.moved = true
+      if (drag.isLauncher) {
+        suppressLauncherClickUntilRef.current = performance.now() + 500
+      }
+      event.preventDefault()
+      drag.setPosition(keepPositionInViewport({
+        left: drag.originLeft + deltaX,
+        top: drag.originTop + deltaY,
+      }, drag.width, drag.height))
+    }
+
+    function stopDragging(event) {
+      if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null
+    }
+
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', stopDragging)
+    window.addEventListener('pointercancel', stopDragging)
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', stopDragging)
+      window.removeEventListener('pointercancel', stopDragging)
+    }
+  }, [])
+
+  useEffect(() => {
+    function keepWidgetsVisible() {
+      const launcherBounds = launcherRef.current?.getBoundingClientRect()
+      if (launcherPosition && launcherBounds) {
+        setLauncherPosition((position) => position && keepPositionInViewport(
+          position,
+          launcherBounds.width,
+          launcherBounds.height,
+        ))
+      }
+
+      const panelBounds = panelRef.current?.getBoundingClientRect()
+      if (panelPosition && panelBounds) {
+        setPanelPosition((position) => position && keepPositionInViewport(
+          position,
+          panelBounds.width,
+          panelBounds.height,
+        ))
+      }
+    }
+
+    window.addEventListener('resize', keepWidgetsVisible)
+    return () => window.removeEventListener('resize', keepWidgetsVisible)
+  }, [launcherPosition, panelPosition])
 
   const firstName = fullName?.trim().split(/\s+/)[0]
   const welcomeMessage = firstName
@@ -104,12 +206,32 @@ export default function PalDoAssistant({ fullName }) {
     if (!isOpen) return undefined
 
     function handleKeyDown(event) {
-      if (event.key === 'Escape') setIsOpen(false)
+      if (event.key === 'Escape') {
+        if (isDocumentPickerOpen) {
+          setIsDocumentPickerOpen(false)
+          documentPickerTriggerRef.current?.focus()
+        } else {
+          setIsOpen(false)
+        }
+      }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen])
+  }, [isOpen, isDocumentPickerOpen])
+
+  useEffect(() => {
+    if (!isDocumentPickerOpen) return undefined
+
+    function handleOutsidePointerDown(event) {
+      if (!documentPickerRef.current?.contains(event.target)) {
+        setIsDocumentPickerOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsidePointerDown)
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown)
+  }, [isDocumentPickerOpen])
 
   async function sendMessage(messageText) {
     const content = messageText.trim()
@@ -129,7 +251,7 @@ export default function PalDoAssistant({ fullName }) {
     setMessages((current) => [...current, userMessage].slice(-20))
 
     try {
-      const reply = await askPalDo(requestMessages)
+      const reply = await askPalDo(requestMessages, selectedMaterialId || undefined)
       setMessages((current) => [...current, {
         id: crypto.randomUUID(),
         role: 'assistant',
@@ -156,12 +278,40 @@ export default function PalDoAssistant({ fullName }) {
     setInput('')
   }
 
+  function selectMaterial(materialId) {
+    setSelectedMaterialId(materialId)
+    setMessages([])
+    setError('')
+    setIsDocumentPickerOpen(false)
+    documentPickerTriggerRef.current?.focus()
+  }
+
   return (
     <>
       {isOpen && (
-        <section className="paldo-chat-panel" role="dialog" aria-modal="false" aria-labelledby="paldo-chat-title">
-          <header className="paldo-chat-header">
-            <PalDoMascot className="paldo-chat-mascot" />
+        <section
+          ref={panelRef}
+          className="paldo-chat-panel"
+          style={panelPosition ? { left: `${panelPosition.left}px`, top: `${panelPosition.top}px`, right: 'auto', bottom: 'auto' } : undefined}
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="paldo-chat-title"
+        >
+          <header
+            className="paldo-chat-header"
+            onPointerDown={(event) => startDragging(event, panelRef, setPanelPosition, true)}
+            title="Drag to move the chat"
+          >
+            <button
+              type="button"
+              className="paldo-chat-mascot-button"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={() => setIsOpen(false)}
+              aria-label="Close PalDo assistant"
+              title="Close PalDo assistant"
+            >
+              <PalDoMascot className="paldo-chat-mascot" />
+            </button>
             <div className="paldo-chat-heading">
               <h2 id="paldo-chat-title">PalDo</h2>
               <p><span className="paldo-chat-status-dot" /> Your study assistant</p>
@@ -185,6 +335,76 @@ export default function PalDoAssistant({ fullName }) {
               <X size={19} aria-hidden="true" />
             </button>
           </header>
+
+          <div className="paldo-chat-document">
+            <FileText size={17} aria-hidden="true" />
+            <div className="paldo-chat-document-picker" ref={documentPickerRef}>
+              <button
+                ref={documentPickerTriggerRef}
+                type="button"
+                className="paldo-chat-document-trigger"
+                aria-expanded={isDocumentPickerOpen}
+                aria-controls="paldo-chat-document-options"
+                aria-label={`Chat source: ${selectedMaterial?.fileName || selectedMaterial?.title || 'General chat (no PDF)'}`}
+                disabled={isLoading}
+                onClick={() => setIsDocumentPickerOpen((open) => !open)}
+              >
+                <span className="paldo-chat-document-name">{selectedMaterial?.fileName || selectedMaterial?.title || 'General chat (no PDF)'}</span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              <span className="paldo-chat-document-hint">
+                {selectedMaterial
+                  ? 'Answers use this PDF'
+                  : processedMaterials.length
+                    ? 'Select a PDF to ask about it'
+                    : 'Upload and process a PDF to use it here'}
+              </span>
+              {isDocumentPickerOpen && (
+                <div
+                  id="paldo-chat-document-options"
+                  className="paldo-chat-document-menu"
+                  aria-label="Choose a chat source"
+                >
+                  <p className="paldo-chat-document-menu-label">CHAT SOURCE</p>
+                  <button
+                    type="button"
+                    className="paldo-chat-document-option"
+                    aria-pressed={!selectedMaterialId}
+                    onClick={() => selectMaterial('')}
+                  >
+                    <span className="paldo-chat-document-option-icon"><MessageCircle size={16} aria-hidden="true" /></span>
+                    <span className="paldo-chat-document-option-copy">
+                      <strong>General chat</strong>
+                      <small>Ask PalDo anything</small>
+                    </span>
+                    {!selectedMaterialId && <Check className="paldo-chat-document-option-check" size={17} aria-hidden="true" />}
+                  </button>
+                  {processedMaterials.length ? processedMaterials.map((material) => {
+                    const materialId = String(material.id)
+                    const isSelected = selectedMaterialId === materialId
+                    return (
+                      <button
+                        key={materialId}
+                        type="button"
+                        className="paldo-chat-document-option"
+                        aria-pressed={isSelected}
+                        onClick={() => selectMaterial(materialId)}
+                      >
+                        <span className="paldo-chat-document-option-icon"><FileText size={16} aria-hidden="true" /></span>
+                        <span className="paldo-chat-document-option-copy">
+                          <strong>{material.fileName || material.title}</strong>
+                          <small>{material.pages ? `${material.pages} pages · Ask about this PDF` : 'Ask about this PDF'}</small>
+                        </span>
+                        {isSelected && <Check className="paldo-chat-document-option-check" size={17} aria-hidden="true" />}
+                      </button>
+                    )
+                  }) : (
+                    <p className="paldo-chat-document-empty">No processed PDFs yet. Upload one in My Materials first.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="paldo-chat-messages" aria-live="polite" aria-busy={isLoading}>
             <div className="paldo-chat-message paldo-chat-message-assistant">
@@ -256,9 +476,15 @@ export default function PalDoAssistant({ fullName }) {
         ref={launcherRef}
         type="button"
         className="paldo-assistant-launcher"
-        onClick={() => setIsOpen(true)}
+        style={launcherPosition ? { left: `${launcherPosition.left}px`, top: `${launcherPosition.top}px`, right: 'auto', bottom: 'auto' } : undefined}
+        onPointerDown={(event) => startDragging(event, launcherRef, setLauncherPosition)}
+        onClick={() => {
+          if (performance.now() < suppressLauncherClickUntilRef.current) return
+          setIsOpen(true)
+        }}
         aria-label="Open PalDo AI assistant"
         aria-expanded={isOpen}
+        title="Drag to move PalDo"
         hidden={isOpen}
       >
         <PalDoMascot />

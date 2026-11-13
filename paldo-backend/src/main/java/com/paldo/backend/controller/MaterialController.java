@@ -1,5 +1,6 @@
 package com.paldo.backend.controller;
 
+import com.paldo.backend.dto.MaterialResponse;
 import com.paldo.backend.entity.CourseMaterial;
 import com.paldo.backend.entity.User;
 import com.paldo.backend.repository.UserRepository;
@@ -39,15 +40,17 @@ public class MaterialController {
     }
 
     @GetMapping("/materials")
-    public ResponseEntity<List<CourseMaterial>> listMaterials(@AuthenticationPrincipal UserDetails userDetails) {
+    public ResponseEntity<List<MaterialResponse>> listMaterials(@AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
-        return ResponseEntity.ok(materialService.getMaterialsForUser(user));
+        return ResponseEntity.ok(materialService.getMaterialsForUser(user).stream()
+            .map(MaterialResponse::from)
+            .toList());
     }
 
     @GetMapping("/materials/{id}")
-    public ResponseEntity<CourseMaterial> getMaterial(@AuthenticationPrincipal UserDetails userDetails, @PathVariable Long id) {
+    public ResponseEntity<MaterialResponse> getMaterial(@AuthenticationPrincipal UserDetails userDetails, @PathVariable Long id) {
         User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
-        return ResponseEntity.ok(materialService.getById(id, user));
+        return ResponseEntity.ok(MaterialResponse.from(materialService.getById(id, user)));
     }
 
     @DeleteMapping("/materials/{id}")
