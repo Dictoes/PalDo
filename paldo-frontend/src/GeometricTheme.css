@@ -877,6 +877,10 @@ body[data-theme='dark'] .study-content-generate-button:hover:not(:disabled) {
   background: #f5f7fb;
 }
 
+body[data-theme='dark'] .paldo-chat-document {
+  background: #172238;
+}
+
 .paldo-chat-icon-button {
   border-radius: 9px;
   color: #d9e3f7;
