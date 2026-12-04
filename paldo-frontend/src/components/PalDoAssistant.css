@@ -557,6 +557,7 @@ body[data-theme='dark'] .paldo-chat-header {
 
 body[data-theme='dark'] .paldo-chat-document {
   border-color: #2a3549;
+  background: #172238;
   color: #a6b0c1;
 }
 
@@ -614,6 +615,10 @@ body[data-theme='dark'] .paldo-chat-icon-button {
 body[data-theme='dark'] .paldo-chat-icon-button:hover:not(:disabled) {
   background: #253148;
   color: #f0f4ff;
+}
+
+body[data-theme='dark'] .paldo-chat-messages {
+  scrollbar-color: #344156 transparent;
 }
 
 body[data-theme='dark'] .paldo-chat-message-assistant p {
