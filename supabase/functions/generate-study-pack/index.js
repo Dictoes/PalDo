@@ -1,4 +1,4 @@
-import { cleanText, corsHeaders, errorMessage, errorResponse, getUserContext, jsonResponse, parseJson } from "../_shared/http.ts";
+import { cleanText, corsHeaders, errorMessage, errorResponse, getUserContext, jsonResponse, parseJson } from "../_shared/http.js";
 
 const responseSchema = {
   type: "OBJECT",
@@ -59,14 +59,14 @@ const responseSchema = {
 const supportedQuestionTypes = new Set(["multiple_choice", "identification", "enumeration", "true_false"]);
 const supportedOutputTypes = new Set(["study_pack", "summary", "flashcards"]);
 
-function assertPages(pages: unknown, allowedPages: Set<number>) {
+function assertPages(pages, allowedPages) {
   if (!Array.isArray(pages) || pages.length === 0 || pages.some((page) => !Number.isInteger(page) || !allowedPages.has(page))) {
     throw new Error("AI output referenced an invalid or unsupported source page.");
   }
-  return [...new Set(pages as number[])];
+  return [...new Set(pages)];
 }
 
-function getRetryAfterSeconds(value: string | null) {
+function getRetryAfterSeconds(value) {
   if (!value) return 30;
   const seconds = Number(value);
   if (Number.isFinite(seconds)) return Math.max(1, Math.min(900, seconds));
@@ -101,9 +101,9 @@ Deno.serve(async (request) => {
     if (materialError || !material) return errorResponse("Material not found.", 404);
     if (material.status !== "processed") return errorResponse("This PDF has not finished processing.", 409);
 
-    let questionCount: number | undefined;
-    let requestedTypes: string[] = [];
-    let questionTypePlan: string[] = [];
+    let questionCount;
+    let requestedTypes = [];
+    let questionTypePlan = [];
     if (outputType === "study_pack") {
       questionCount = body.questionCount === undefined ? 10 : Number(body.questionCount);
       if (!Number.isInteger(questionCount) || questionCount < 10 || questionCount > 30) {
@@ -238,7 +238,7 @@ END SOURCE EXCERPTS`;
       return errorResponse("Study content generation failed. Please try again.", response.status >= 500 ? 502 : 422);
     }
 
-    const responseText = geminiPayload.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("");
+    const responseText = geminiPayload.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("");
     if (!responseText) throw new Error("Gemini returned an empty response.");
 
     let generated;
@@ -254,7 +254,7 @@ END SOURCE EXCERPTS`;
       const summary = {
         title: cleanText(generated.summary.title, 200),
         overview: cleanText(generated.summary.overview, 4000),
-        key_points: generated.summary.key_points.slice(0, 15).map((value: unknown) => cleanText(value, 500)),
+        key_points: generated.summary.key_points.slice(0, 15).map((value) => cleanText(value, 500)),
         citations: assertPages(generated.summary.citations, allowedPages),
       };
       if (!summary.title || !summary.overview || !summary.key_points.length) {
@@ -277,17 +277,17 @@ END SOURCE EXCERPTS`;
       if (!Array.isArray(generated.flashcards) || generated.flashcards.length === 0 || generated.flashcards.length > 20) {
         throw new Error("Gemini output did not match the required flashcard structure.");
       }
-      const flashcards = generated.flashcards.map((card: Record<string, unknown>) => ({
+      const flashcards = generated.flashcards.map((card) => ({
         front: cleanText(card.front, 500),
         back: cleanText(card.back, 1200),
         source_pages: assertPages(card.source_pages, allowedPages),
-        difficulty: Number.isInteger(card.difficulty) ? Math.min(5, Math.max(1, card.difficulty as number)) : 2,
+        difficulty: Number.isInteger(card.difficulty) ? Math.min(5, Math.max(1, card.difficulty)) : 2,
       }));
-      if (flashcards.some((card: { front: string; back: string }) => !card.front || !card.back)) {
+      if (flashcards.some((card) => !card.front || !card.back)) {
         throw new Error("Gemini returned an incomplete flashcard.");
       }
       const { error: saveError } = await admin.from("flashcards").insert(
-        flashcards.map((card: { front: string; back: string; source_pages: number[]; difficulty: number }) => ({
+        flashcards.map((card) => ({
           material_id: material.id,
           user_id: user.id,
           ...card,
@@ -306,41 +306,41 @@ END SOURCE EXCERPTS`;
     generated.summary = {
       title: cleanText(generated.summary.title, 200),
       overview: cleanText(generated.summary.overview, 4000),
-      key_points: generated.summary.key_points.slice(0, 15).map((value: unknown) => cleanText(value, 500)),
+      key_points: generated.summary.key_points.slice(0, 15).map((value) => cleanText(value, 500)),
       citations: assertPages(generated.summary.citations, allowedPages),
     };
-    generated.flashcards = generated.flashcards.map((card: Record<string, unknown>) => ({
+    generated.flashcards = generated.flashcards.map((card) => ({
       front: cleanText(card.front, 500),
       back: cleanText(card.back, 1200),
       source_pages: assertPages(card.source_pages, allowedPages),
-      difficulty: Number.isInteger(card.difficulty) ? Math.min(5, Math.max(1, card.difficulty as number)) : 2,
+      difficulty: Number.isInteger(card.difficulty) ? Math.min(5, Math.max(1, card.difficulty)) : 2,
     }));
     generated.quiz = {
       title: cleanText(generated.quiz.title, 200),
       topic: cleanText(generated.quiz.topic || body.topic || "General", 120),
       difficulty: Number.isInteger(generated.quiz.difficulty) ? Math.min(5, Math.max(1, generated.quiz.difficulty)) : 2,
-      questions: generated.quiz.questions.map((question: Record<string, unknown>, index: number) => {
+      questions: generated.quiz.questions.map((question, index) => {
         const questionType = question.question_type;
         if (questionType !== questionTypePlan[index] || !Array.isArray(question.options)
           || !Array.isArray(question.accepted_answers)) {
           throw new Error("Gemini returned a question that did not match the requested quiz format.");
         }
-        const options = question.options.map((option: unknown) => cleanText(option, 400));
+        const options = question.options.map((option) => cleanText(option, 400));
         const acceptedAnswers = question.accepted_answers
-          .map((answer: unknown) => cleanText(answer, 400))
-          .filter((answer: string) => answer.length > 0);
+          .map((answer) => cleanText(answer, 400))
+          .filter((answer) => answer.length > 0);
         const correctAnswer = cleanText(question.correct_answer, 500);
-        let correctIndex: number | null = null;
+        let correctIndex = null;
 
         if (questionType === "multiple_choice" || questionType === "true_false") {
           const expectedOptionCount = questionType === "multiple_choice" ? 4 : 2;
-          if (options.length !== expectedOptionCount || new Set(options.map((option: string) => option.toLowerCase())).size !== expectedOptionCount
+          if (options.length !== expectedOptionCount || new Set(options.map((option) => option.toLowerCase())).size !== expectedOptionCount
             || acceptedAnswers.length > 0) {
             throw new Error("Gemini generated malformed answer options.");
           }
-          correctIndex = options.findIndex((option: string) => option.toLowerCase() === correctAnswer.toLowerCase());
+          correctIndex = options.findIndex((option) => option.toLowerCase() === correctAnswer.toLowerCase());
           if (correctIndex < 0 || (questionType === "true_false"
-            && !options.every((option: string) => ["true", "false"].includes(option.toLowerCase())))) {
+            && !options.every((option) => ["true", "false"].includes(option.toLowerCase())))) {
             throw new Error("Gemini generated an invalid correct answer.");
           }
         } else {
@@ -349,7 +349,7 @@ END SOURCE EXCERPTS`;
             throw new Error("Gemini generated an incomplete written-answer question.");
           }
           if (questionType === "identification"
-            && !acceptedAnswers.some((answer: string) => answer.toLowerCase() === correctAnswer.toLowerCase())) {
+            && !acceptedAnswers.some((answer) => answer.toLowerCase() === correctAnswer.toLowerCase())) {
             throw new Error("Gemini omitted the canonical identification answer.");
           }
         }

@@ -1,11 +1,11 @@
-import { corsHeaders, errorMessage, errorResponse, getUserContext, jsonResponse } from "../_shared/http.ts";
+import { corsHeaders, errorMessage, errorResponse, getUserContext, jsonResponse } from "../_shared/http.js";
 
 const STORAGE_BUCKET = "student-pdfs";
 const STORAGE_PAGE_SIZE = 100;
 const STORAGE_DELETE_BATCH_SIZE = 100;
 
-async function listFiles(admin: Awaited<ReturnType<typeof getUserContext>>["admin"], folder: string): Promise<string[]> {
-  const files: string[] = [];
+async function listFiles(admin, folder) {
+  const files = [];
   let offset = 0;
 
   while (true) {
@@ -31,7 +31,7 @@ async function listFiles(admin: Awaited<ReturnType<typeof getUserContext>>["admi
   return files;
 }
 
-async function removeFiles(admin: Awaited<ReturnType<typeof getUserContext>>["admin"], files: string[]) {
+async function removeFiles(admin, files) {
   for (let index = 0; index < files.length; index += STORAGE_DELETE_BATCH_SIZE) {
     const batch = files.slice(index, index + STORAGE_DELETE_BATCH_SIZE);
     const { error } = await admin.storage.from(STORAGE_BUCKET).remove(batch);

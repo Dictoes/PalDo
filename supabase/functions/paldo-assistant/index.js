@@ -1,11 +1,10 @@
 import { createGoogle } from "npm:@ai-sdk/google@4.0.118";
 import { generateText } from "npm:ai@7.0.170";
-import { cleanText, corsHeaders, errorMessage, errorResponse, getUserContext, jsonResponse, parseJson } from "../_shared/http.ts";
+import { cleanText, corsHeaders, errorMessage, errorResponse, getUserContext, jsonResponse, parseJson } from "../_shared/http.js";
 
-type ChatMessage = {
-  role: "user" | "assistant";
-  content: string;
-};
+/**
+ * @typedef {{ role: "user" | "assistant", content: string }} ChatMessage
+ */
 
 const maxMessages = 10;
 const maxMessageLength = 1200;
@@ -17,16 +16,17 @@ const ignoredSearchTerms = new Set([
   "which", "with", "would", "your",
 ]);
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function validateMessages(value: unknown): ChatMessage[] {
+/** @returns {ChatMessage[]} */
+function validateMessages(value) {
   if (!Array.isArray(value) || value.length === 0 || value.length > maxMessages) {
     throw new Error("Send up to 10 recent chat messages.");
   }
 
-  const messages: ChatMessage[] = [];
+  const messages = [];
   for (const [index, item] of value.entries()) {
     if (!isRecord(item) || (item.role !== "user" && item.role !== "assistant")) {
       throw new Error("Chat messages must have a user or assistant role.");
@@ -46,18 +46,18 @@ function validateMessages(value: unknown): ChatMessage[] {
   return messages;
 }
 
-function getSearchTerms(question: string) {
+function getSearchTerms(question) {
   return [...new Set(question.toLowerCase().match(/[a-z0-9]{3,}/g) || [])]
     .filter((term) => !ignoredSearchTerms.has(term))
     .slice(0, 6);
 }
 
-function isBroadPdfQuestion(question: string) {
+function isBroadPdfQuestion(question) {
   return /\b(summary|summarize|overview|key concepts?|main ideas?|important ideas?|study guide|explain this pdf|document)\b/i
     .test(question);
 }
 
-function getSampledPageNumbers(pageCount: number) {
+function getSampledPageNumbers(pageCount) {
   const sampleCount = Math.min(8, pageCount);
   return Array.from({ length: sampleCount }, (_, index) => (
     sampleCount === 1
@@ -66,9 +66,9 @@ function getSampledPageNumbers(pageCount: number) {
   ));
 }
 
-function formatPdfExcerpts(rows: Array<{ page_number: number; chunk_text: string }>) {
+function formatPdfExcerpts(rows) {
   let remainingCharacters = maxPdfContextCharacters;
-  const excerpts: string[] = [];
+  const excerpts = [];
 
   for (const row of rows) {
     if (remainingCharacters <= 0) break;
@@ -98,14 +98,14 @@ Deno.serve(async (request) => {
     return errorResponse("Chat request is too large.", 413);
   }
 
-  let body: unknown;
+  let body;
   try {
     body = await parseJson(request);
   } catch (error) {
     return errorResponse(errorMessage(error, "Request body must be valid JSON."), 400);
   }
 
-  let messages: ChatMessage[];
+  let messages;
   let materialId = "";
   try {
     if (!isRecord(body)) return errorResponse("Request body must be an object.");
