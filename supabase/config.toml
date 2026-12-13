@@ -1,26 +1,35 @@
 [functions.process-material]
 verify_jwt = true
+entrypoint = "./functions/process-material/index.js"
 
 [functions.generate-study-pack]
 verify_jwt = true
+entrypoint = "./functions/generate-study-pack/index.js"
 
 [functions.paldo-assistant]
 verify_jwt = true
+entrypoint = "./functions/paldo-assistant/index.js"
 
 [functions.start-quiz]
 verify_jwt = true
+entrypoint = "./functions/start-quiz/index.js"
 
 [functions.delete-quiz]
 verify_jwt = true
+entrypoint = "./functions/delete-quiz/index.js"
 
 [functions.delete-account]
 verify_jwt = true
+entrypoint = "./functions/delete-account/index.js"
 
 [functions.submit-quiz]
 verify_jwt = true
+entrypoint = "./functions/submit-quiz/index.js"
 
 [functions.recommendation-action]
 verify_jwt = true
+entrypoint = "./functions/recommendation-action/index.js"
 
 [functions.review-incorrect-answers]
 verify_jwt = true
+entrypoint = "./functions/review-incorrect-answers/index.js"

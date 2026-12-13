@@ -1,5 +1,5 @@
 import * as pdfjs from "npm:pdfjs-dist@4.10.38/legacy/build/pdf.mjs";
-import { corsHeaders, errorMessage, errorResponse, getUserContext, jsonResponse, parseJson } from "../_shared/http.ts";
+import { corsHeaders, errorMessage, errorResponse, getUserContext, jsonResponse, parseJson } from "../_shared/http.js";
 
 const BUCKET = "student-pdfs";
 const PAGE_CHUNK_CHARACTERS = 4800;
@@ -10,7 +10,7 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return errorResponse("Method not allowed.", 405);
 
   let context;
-  let materialId: string | null = null;
+  let materialId = null;
   try {
     context = await getUserContext(request);
   } catch (error) {

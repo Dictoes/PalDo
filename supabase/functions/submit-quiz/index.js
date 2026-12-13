@@ -1,16 +1,14 @@
-import { errorMessage, errorResponse, getUserContext, jsonResponse, parseJson, corsHeaders } from "../_shared/http.ts";
+import { errorMessage, errorResponse, getUserContext, jsonResponse, parseJson, corsHeaders } from "../_shared/http.js";
 
-type SubmittedAnswer = {
-  questionId: string;
-  selectedIndex?: number;
-  answerText?: string;
-};
+/**
+ * @typedef {{ questionId: string, selectedIndex?: number, answerText?: string }} SubmittedAnswer
+ */
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isSubmittedAnswer(value: unknown): value is SubmittedAnswer {
+function isSubmittedAnswer(value) {
   if (!isRecord(value) || typeof value.questionId !== "string") return false;
 
   const { selectedIndex, answerText } = value;
@@ -33,7 +31,7 @@ Deno.serve(async (request) => {
   }
 
   try {
-    const body: unknown = await parseJson(request);
+    const body = await parseJson(request);
     if (!isRecord(body) || typeof body.attemptId !== "string") {
       return errorResponse("attemptId and answers are required.");
     }

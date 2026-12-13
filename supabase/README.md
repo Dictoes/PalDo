@@ -39,6 +39,8 @@ Generated quizzes support 10–30 questions with multiple choice, identification
 
 ## Configure and deploy Edge Functions
 
+The Edge Functions are written in plain JavaScript (`supabase/functions/<name>/index.js`) and run on Deno. Because the Supabase CLI looks for `index.ts` by default, each function's `entrypoint` is set in `supabase/config.toml`; keep that in sync when adding a function.
+
 Set secrets through the Supabase CLI. Run this in PowerShell, replacing the values locally; do not commit them:
 
 ```powershell

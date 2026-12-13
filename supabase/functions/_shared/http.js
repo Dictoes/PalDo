@@ -6,22 +6,22 @@ export const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-export function jsonResponse(body: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
+export function jsonResponse(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders },
   });
 }
 
-export function errorResponse(message: string, status = 400) {
+export function errorResponse(message, status = 400) {
   return jsonResponse({ error: message }, status);
 }
 
-export function errorMessage(error: unknown, fallback: string) {
+export function errorMessage(error, fallback) {
   return error instanceof Error ? error.message : fallback;
 }
 
-export async function getUserContext(request: Request) {
+export async function getUserContext(request) {
   const authorization = request.headers.get("Authorization");
   if (!authorization?.startsWith("Bearer ")) throw new Error("Authentication is required.");
 
@@ -45,7 +45,7 @@ export async function getUserContext(request: Request) {
   return { user, admin };
 }
 
-export async function parseJson(request: Request) {
+export async function parseJson(request) {
   try {
     return await request.json();
   } catch {
@@ -53,7 +53,7 @@ export async function parseJson(request: Request) {
   }
 }
 
-export function cleanText(value: unknown, maxLength: number) {
+export function cleanText(value, maxLength) {
   if (typeof value !== "string") throw new Error("AI output contains a non-text field.");
   const cleanedText = [...value]
     .filter((character) => {
